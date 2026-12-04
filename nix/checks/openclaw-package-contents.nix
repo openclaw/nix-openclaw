@@ -21,6 +21,7 @@ stdenv.mkDerivation {
     OPENCLAW_CONTROL_UI_CHECK = "${../tests/control-ui-assets/check.mjs}";
     OPENCLAW_ARCHIVE_CHECK = "${../tests/npm-archive/check.mjs}";
     OPENCLAW_HTTP_STATIC_CHECK = "${../tests/http-static/check.mjs}";
+    OPENCLAW_RUNTIME_SECURITY_CHECK = "${../tests/runtime-security/check.mjs}";
   };
 
   doCheck = true;
