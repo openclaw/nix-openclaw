@@ -150,7 +150,10 @@ test("the gateway runtime retains patched dependency versions", () => {
   const wrapper = new URL("../npm/openclaw/", import.meta.url);
   const manifest = JSON.parse(fs.readFileSync(new URL("package.json", wrapper), "utf8"));
   const lock = JSON.parse(fs.readFileSync(new URL("package-lock.json", wrapper), "utf8"));
-  const floors = { undici: [8, 12, 2], zod: [4, 6, 6], tar: [8, 0, 0], "@hono/node-server": [2, 1, 11] };
+  const floors = {
+    undici: [8, 12, 2], zod: [4, 6, 6], tar: [8, 1, 2],
+    minimatch: [11, 0, 10], ws: [8, 23, 1], "@hono/node-server": [2, 1, 11],
+  };
   const atLeast = (version, floor) => {
     if (typeof version !== "string") return false;
     const parts = version.split(".").map(Number);

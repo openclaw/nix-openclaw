@@ -25,9 +25,12 @@ try {
   const victim = path.join(scratch, "hidden.txt");
   fs.writeFileSync(victim, "trusted content");
   const entries = [];
-  await list({ file: archive, onReadEntry: (entry) => { entries.push(entry.path); entry.resume(); }, onwarn() {} });
+  await assert.rejects(
+    list({ file: archive, onReadEntry: (entry) => { entries.push(entry.path); entry.resume(); }, onwarn() {} }),
+    { code: "TAR_BAD_ARCHIVE" },
+  );
   assert.deepEqual(entries, [], "PAX metadata must not become archive entries");
-  await extract({ file: archive, cwd: scratch, onwarn() {} });
+  await assert.rejects(extract({ file: archive, cwd: scratch, onwarn() {} }), { code: "TAR_BAD_ARCHIVE" });
   assert.equal(fs.readFileSync(victim, "utf8"), "trusted content");
 
   const validArchive = path.join(scratch, "valid.tar.gz");
@@ -35,6 +38,16 @@ try {
   fs.mkdirSync(path.join(scratch, "unpacked"));
   await extract({ file: validArchive, cwd: path.join(scratch, "unpacked") });
   assert.equal(fs.readFileSync(path.join(scratch, "unpacked", "hidden.txt"), "utf8"), "trusted content");
+  const deepArchive = path.join(scratch, "deep-link.tar");
+  fs.writeFileSync(deepArchive, Buffer.concat([
+    header({ path: "deep-link", type: "SymbolicLink", linkpath: "a/b/c/target", size: 0 }),
+    Buffer.alloc(1024),
+  ]));
+  const warnings = [];
+  await extract({ file: deepArchive, cwd: scratch, maxDepth: 2, onwarn: (_code, message) => warnings.push(message) });
+  assert.equal(fs.lstatSync(path.join(scratch, "deep-link"), { throwIfNoEntry: false }), undefined);
+  assert.ok(warnings.some((message) => message.includes("linkpath excessively deep")),
+    "link targets must obey the extraction depth limit before path reservation");
   console.log("openclaw npm archive safety and round trip: ok");
 } finally {
   fs.rmSync(scratch, { recursive: true, force: true });

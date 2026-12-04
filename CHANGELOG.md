@@ -6,6 +6,7 @@ Older repository history is available in git.
 
 ## Unreleased
 
+- Update tar, WebSocket, and minimatch to fix path-reservation resource exhaustion, unbounded automatic pong responses, and escaped filename pattern mismatches.
 - Refresh the macOS 2026.11.6 checksum after upstream replaced the release ZIP; verify its OpenClaw Foundation signature, notarization, and universal architectures without changing the app version.
 - Update the gateway's tar and Hono Node adapter to fix archive metadata smuggling, symlink extraction vulnerabilities, and static-file middleware bypasses; validate crafted PAX archives and normal archive round trips in the package gate.
 - Publish validated stable-pin updates through pull requests, preserve the exact Linux/macOS-validated payload, and run main CI before mirrored tags can publish.
