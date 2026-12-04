@@ -6,7 +6,7 @@ Older repository history is available in git.
 
 ## Unreleased
 
-- Support OpenClaw 2026.12.2's compact runtime graph while retaining 2026.11.6: verify shared chunk fingerprints, preserve sealed workers, and enforce Nix ownership and OAuth issuer boundaries with the relocated helpers. Bind Git shim installation to trusted Nix utilities, validate the active archive backend, and resolve Hono through its MCP transport owner.
+- Support OpenClaw 2026.12.2's compact runtime graph while retaining 2026.11.6: verify shared chunk fingerprints, preserve sealed workers, and enforce Nix ownership and OAuth issuer boundaries with the relocated helpers. Bind Git shim installation to trusted Nix utilities, adapt source overrides to multiline imports, validate the active archive backend, and resolve Hono through its MCP transport owner.
 - Update tar, WebSocket, and minimatch to fix path-reservation resource exhaustion, unbounded automatic pong responses, and escaped filename pattern mismatches.
 - Refresh the macOS 2026.11.6 checksum after upstream replaced the release ZIP; verify its OpenClaw Foundation signature, notarization, and universal architectures without changing the app version.
 - Update the gateway's tar and Hono Node adapter to fix archive metadata smuggling, symlink extraction vulnerabilities, and static-file middleware bypasses; validate crafted PAX archives and normal archive round trips in the package gate.
