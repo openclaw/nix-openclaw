@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { usesMinifiedNpmContract, patchMinifiedNpmBundle } from "./patch-openclaw-npm-minified.mjs";
+import { usesCompactNpmContract, patchCompactNpmBundle } from "./patch-openclaw-npm-compact.mjs";
 
 function fail(message) {
   console.error(message);
@@ -32,9 +33,9 @@ const modules = new Map(
     .filter((entry) => entry.isFile() && /\.m?js$/.test(entry.name))
     .map((entry) => [entry.name, fs.readFileSync(path.join(distDir, entry.name), "utf8")]),
 );
-if (usesMinifiedNpmContract(modules)) {
+if (usesCompactNpmContract(modules) || usesMinifiedNpmContract(modules)) {
   try {
-    const patches = patchMinifiedNpmBundle(modules);
+    const patches = usesCompactNpmContract(modules) ? patchCompactNpmBundle(modules) : patchMinifiedNpmBundle(modules);
     for (const [name, source] of patches) fs.writeFileSync(path.join(distDir, name), source);
   } catch (error) {
     fail(error.message);
