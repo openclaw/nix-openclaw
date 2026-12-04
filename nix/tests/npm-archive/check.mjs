@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+
+const require = createRequire(path.join(process.env.OPENCLAW_PACKAGE_ROOT, "package.json"));
+const { Header, create, extract, list } = require("tar");
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "openclaw-tar-"));
+try {
+  const header = (fields) => {
+    const block = Buffer.alloc(512);
+    new Header(fields).encode(block);
+    return block;
+  };
+  const body = Buffer.alloc(512);
+  body.write("10 size=0\n");
+  const archive = path.join(scratch, "crafted.tar");
+  // Consecutive PAX metadata must not expose an embedded header as a real file.
+  fs.writeFileSync(archive, Buffer.concat([
+    header({ path: "pax-1", type: "ExtendedHeader", size: 10 }), body,
+    header({ path: "pax-2", type: "ExtendedHeader", size: 512 }),
+    header({ path: "hidden.txt", type: "File", size: 0, mode: 0o644 }), Buffer.alloc(1024),
+  ]));
+  const victim = path.join(scratch, "hidden.txt");
+  fs.writeFileSync(victim, "trusted content");
+  const entries = [];
+  await list({ file: archive, onReadEntry: (entry) => { entries.push(entry.path); entry.resume(); }, onwarn() {} });
+  assert.deepEqual(entries, [], "PAX metadata must not become archive entries");
+  await extract({ file: archive, cwd: scratch, onwarn() {} });
+  assert.equal(fs.readFileSync(victim, "utf8"), "trusted content");
+
+  const validArchive = path.join(scratch, "valid.tar.gz");
+  await create({ file: validArchive, cwd: scratch, gzip: true }, ["hidden.txt"]);
+  fs.mkdirSync(path.join(scratch, "unpacked"));
+  await extract({ file: validArchive, cwd: path.join(scratch, "unpacked") });
+  assert.equal(fs.readFileSync(path.join(scratch, "unpacked", "hidden.txt"), "utf8"), "trusted content");
+  console.log("openclaw npm archive safety and round trip: ok");
+} finally {
+  fs.rmSync(scratch, { recursive: true, force: true });
+}
