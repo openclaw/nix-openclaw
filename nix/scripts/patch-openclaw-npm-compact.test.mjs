@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import path from "node:path";
+import fs from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import { usesCompactNpmContract, verifyCompactNpmContract, transformCompactNpmSources } from "./patch-openclaw-npm-compact.mjs";
@@ -9,6 +10,7 @@ import { functionDeclaration } from "../tests/runtime-modules.mjs";
 function sources() {
   return {
     oauth, ownership,
+    gitShim: fs.readFileSync(new URL("./patch-openclaw-agent-git.fixture.mjs", import.meta.url), "utf8"),
     install: 'function health(e){const a={collectInstallCandidates:()=>[1]},s={},f=new Set,found=[];for(const e of a.collectInstallCandidates(s,f))found.push(e);return found}function repair(e){const o={collectInstallCandidates:()=>[1]},O={},A=new Set,found=["recorded"];for(const t of o.collectInstallCandidates(O,A))found.push(t);return found}',
   };
 }
@@ -35,8 +37,8 @@ test("compact transforms retain ownership, install, issuer and refresh-lease bou
     AbortController, racePromiseWithAbortSignal: (promise) => promise,
     TOKEN_EXPIRY_SKEW_MS: 30000,
   });
-  const result = transformCompactNpmSources(sources());
-  vm.runInContext(Object.values(result).join("\n"), context);
+  const result = transformCompactNpmSources(sources(), { OPENCLAW_COREUTILS_BIN: "/trusted/bin", OPENCLAW_GNUSED_BIN: "/trusted/bin" });
+  vm.runInContext([result.ownership, result.install, result.oauth].join("\n"), context);
   const params = { origin: "config", uid: 100, rootDir: "/nix/store/plugin", source: "/nix/store/plugin/index.js" };
   for (const mode of ["0", "1"]) {
     const e = { ...params, env: { OPENCLAW_NIX_MODE: mode } };

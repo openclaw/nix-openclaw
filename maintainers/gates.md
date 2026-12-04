@@ -24,7 +24,7 @@ Use targeted checks while debugging, then run the full relevant gate before hand
 - `scripts/hm-activation-macos.sh` when a macOS runner is available
 - `scripts/check-macos-app.sh`: preserve upstream signed bytes/symlinks and verify the universal app signature
 
-Run contract tests inside `nix develop` to select the pinned Node, Bash, and Git.
+Run contract tests inside `nix develop` to select the pinned Node, Bash, Git, coreutils, and GNU sed.
 CI selects those same packages with `nix shell` on both Linux and macOS.
 
 Gateway smoke checks allow up to 90 seconds for cold startup, including state

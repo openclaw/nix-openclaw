@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { patchAgentGitInstaller } from "./patch-openclaw-agent-git.mjs";
 
 // Audited npm 2026.12.2 shared graph. The separately sealed workers are not
 // importable runtime chunks and must never receive these substitutions.
@@ -11,6 +12,7 @@ export const compactContracts = {
   oauth: ["mcp-oauth-RbjYkmgV.mjs", "5ae8f60a3d546f0b6f1bf7c2f653e97157fe7b6c87a386f02ce0cbd8cd5325db"],
   assets: ["control-ui-assets-DQuBQ-65.mjs", "27b8a4d07b8ab665bdf5eff1f0ab3b36c382bedabaa0a0c2fb0b5ed116fea95a"],
   reload: ["control-ui-plugin-assets-B6qgJG1l.mjs", "691051dbd0e01465bb1e405c6197294a36dd2316901029f25eb58001fdb1da7e"],
+  gitShim: ["agent-git-shim-install-CvCEPpDO.mjs", "2a0ebd922c28b74810b5f420c8bedc0ab0159dfb114eec2041a480710e536257"],
 };
 
 export function usesCompactNpmContract(modules) {
@@ -35,7 +37,7 @@ function replaceOnce(source, before, after, label) {
   return source.replace(before, after);
 }
 
-export function transformCompactNpmSources(sources) {
+export function transformCompactNpmSources(sources, env = process.env) {
   const ownership = replaceOnce(sources.ownership,
     'e.origin!==`bundled`&&e.uid!==null&&typeof i.uid===`number`',
     'e.origin!==`bundled`&&e.uid!==null&&shouldRejectHardlinkedPluginFiles(e)&&typeof i.uid===`number`',
@@ -55,7 +57,8 @@ export function transformCompactNpmSources(sources) {
     ["const c=!o?.access_token||s;", 'const c=!o?.access_token||typeof o.issuer!=="string"||!o.issuer||s;', "OAuth authorization challenge"],
     ["if(!o?.access_token){", 'if(!o?.access_token||typeof o.issuer!=="string"||!o.issuer){', "OAuth leased token resolver"],
   ]) oauth = replaceOnce(oauth, before, after, label);
-  return { ownership, install, oauth };
+  const gitShim = patchAgentGitInstaller(sources.gitShim, env);
+  return { ownership, install, oauth, gitShim };
 }
 
 export function patchCompactNpmBundle(modules) {
