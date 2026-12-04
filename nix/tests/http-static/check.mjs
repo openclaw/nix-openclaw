@@ -6,7 +6,9 @@ import { createRequire } from "node:module";
 import { once } from "node:events";
 import http from "node:http";
 
-const require = createRequire(path.join(process.env.OPENCLAW_PACKAGE_ROOT, "package.json"));
+const gatewayRequire = createRequire(path.join(process.env.OPENCLAW_PACKAGE_ROOT, "package.json"));
+// Hono belongs to the MCP Node transport, and need not be hoisted to OpenClaw.
+const require = createRequire(gatewayRequire.resolve("@modelcontextprotocol/node"));
 const { Hono } = require("hono");
 const { serve } = require("@hono/node-server");
 const { serveStatic } = require("@hono/node-server/serve-static");
