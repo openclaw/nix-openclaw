@@ -146,12 +146,13 @@ test("the shipped wrapper excludes MCP SDK versions with unsafe redirects", () =
   }
 });
 
-test("the gateway runtime retains patched undici and Zod versions", () => {
+test("the gateway runtime retains patched dependency versions", () => {
   const wrapper = new URL("../npm/openclaw/", import.meta.url);
   const manifest = JSON.parse(fs.readFileSync(new URL("package.json", wrapper), "utf8"));
   const lock = JSON.parse(fs.readFileSync(new URL("package-lock.json", wrapper), "utf8"));
-  const floors = { undici: [8, 12, 2], zod: [4, 6, 6] };
+  const floors = { undici: [8, 12, 2], zod: [4, 6, 6], tar: [8, 0, 0], "@hono/node-server": [2, 1, 11] };
   const atLeast = (version, floor) => {
+    if (typeof version !== "string") return false;
     const parts = version.split(".").map(Number);
     if (parts.length !== 3 || !parts.every(Number.isInteger)) return false;
     for (let i = 0; i < floor.length; i++) {
