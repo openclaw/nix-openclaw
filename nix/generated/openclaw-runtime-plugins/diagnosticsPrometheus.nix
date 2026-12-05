@@ -13,15 +13,15 @@
   minHostVersion = ">=2026.4.25";
   expectedIntegrity = "";
   packageName = "@openclaw/diagnostics-prometheus";
-  version = "2026.11.6";
-  tarballUrl = "https://registry.npmjs.org/@openclaw/diagnostics-prometheus/-/diagnostics-prometheus-2026.11.6.tgz";
-  npmIntegrity = "sha512-LQruCEOiXdmxdczOc65maQAUAp5HQNjVwrbSeTST8dhFEWY5YnDwVkP4cAZUxkWK0CmoeUlppOhNzJdjnCEJYg==";
-  npmShasum = "04006e769bf670d0963a4c91855875ecab7512f8";
-  nixHash = "sha256-MQT2rVkT4dSdvK+wO2+XommdX1cN1U4VwXG7gTHYrzA=";
+  version = "2026.12.2";
+  tarballUrl = "https://registry.npmjs.org/@openclaw/diagnostics-prometheus/-/diagnostics-prometheus-2026.12.2.tgz";
+  npmIntegrity = "sha512-SttYeWBiK4UonWEQWgKj6P//AlYwVT7NcyLwgxRtPnPwuiBC84V4XaT4YWMFilG6n14kHFRmarJsIp6JDbFaDw==";
+  npmShasum = "20d0fabced925cff51fce41f7424b4862c457c4d";
+  nixHash = "sha256-Lrs99DdfzLFBzv/nF9/+X8ig/gCJBommbLwz0BVDJxw=";
   dependencyMode = "none";
   manifestId = "diagnostics-prometheus";
-  openclawCompat = ">=2026.11.6";
-  peerOpenClaw = ">=2026.11.6";
+  openclawCompat = ">=2026.12.2";
+  peerOpenClaw = ">=2026.12.2";
   runtimeExtensions = [
     "./dist/index.js"
   ];

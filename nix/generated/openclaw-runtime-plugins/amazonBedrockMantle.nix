@@ -13,15 +13,15 @@
   minHostVersion = ">=2026.5.12-beta.1";
   expectedIntegrity = "";
   packageName = "@openclaw/amazon-bedrock-mantle-provider";
-  version = "2026.11.6";
-  tarballUrl = "https://registry.npmjs.org/@openclaw/amazon-bedrock-mantle-provider/-/amazon-bedrock-mantle-provider-2026.11.6.tgz";
-  npmIntegrity = "sha512-WS2AbbkIbL4MpECSBjhHsjfwDGro59Jx1TOFz9xg2XI8fbl+ts5XhF/oZUOSmviSvTFbMFQPBO99rG36/blT0Q==";
-  npmShasum = "6db2e44ec66dcca0919276526189fcd3d3b443d7";
-  nixHash = "sha256-Po1z/8URzAADIt2zZ1iXQeSVmzD5jYbyVxhzG+tctqo=";
+  version = "2026.12.2";
+  tarballUrl = "https://registry.npmjs.org/@openclaw/amazon-bedrock-mantle-provider/-/amazon-bedrock-mantle-provider-2026.12.2.tgz";
+  npmIntegrity = "sha512-ydDwt/Lwxrmw1K4J3ezNVLMHsVMA+iQCvokhLvhI27d2FUh9jNbBUAYAFoJ+DNxekYQjAtl7Jj3jtqbNBNwb8Q==";
+  npmShasum = "f18c8efe0bb7e1bca5cbd35756ec7115d8188594";
+  nixHash = "sha256-Mb609jbZ8wThOyhQtIZ2JLbllw23KYo7MZH3i+t505o=";
   dependencyMode = "bundled";
   manifestId = "amazon-bedrock-mantle";
-  openclawCompat = ">=2026.11.6";
-  peerOpenClaw = ">=2026.11.6";
+  openclawCompat = ">=2026.12.2";
+  peerOpenClaw = ">=2026.12.2";
   runtimeExtensions = [
     "./dist/index.js"
   ];
@@ -29,7 +29,7 @@
   channels = [ ];
   contracts = { };
   dependencies = {
-    "@anthropic-ai/sdk" = "0.135.0";
+    "@anthropic-ai/sdk" = "0.137.0";
     "@aws/bedrock-token-generator" = "1.1.0";
   };
   optionalDependencies = { };
@@ -49,6 +49,9 @@
     "node_modules/@aws/bedrock-token-generator"
     "node_modules/@aws/bedrock-token-generator/node_modules/@aws/lambda-invoke-store"
     "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/core"
+    "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/core/node_modules/@aws-sdk/types"
+    "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/core/node_modules/@smithy/core"
+    "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/core/node_modules/@smithy/signature-v4"
     "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/credential-provider-cognito-identity"
     "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/credential-provider-env"
     "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/credential-provider-http"
@@ -63,7 +66,11 @@
     "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/credential-provider-node/node_modules/@aws-sdk/credential-provider-sso"
     "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/credential-provider-node/node_modules/@aws-sdk/credential-provider-web-identity"
     "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/credential-provider-node/node_modules/@aws-sdk/nested-clients"
+    "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/credential-provider-node/node_modules/@aws-sdk/signature-v4-multi-region"
     "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/credential-provider-node/node_modules/@aws-sdk/token-providers"
+    "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/credential-provider-node/node_modules/@aws-sdk/types"
+    "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/credential-provider-node/node_modules/@smithy/core"
+    "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/credential-provider-node/node_modules/@smithy/signature-v4"
     "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/credential-provider-process"
     "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/credential-provider-sso"
     "node_modules/@aws/bedrock-token-generator/node_modules/@aws-sdk/credential-provider-web-identity"
@@ -77,11 +84,14 @@
     "node_modules/@aws/bedrock-token-generator/node_modules/@smithy/config-resolver"
     "node_modules/@aws/bedrock-token-generator/node_modules/@smithy/core"
     "node_modules/@aws/bedrock-token-generator/node_modules/@smithy/credential-provider-imds"
+    "node_modules/@aws/bedrock-token-generator/node_modules/@smithy/credential-provider-imds/node_modules/@smithy/core"
     "node_modules/@aws/bedrock-token-generator/node_modules/@smithy/fetch-http-handler"
+    "node_modules/@aws/bedrock-token-generator/node_modules/@smithy/fetch-http-handler/node_modules/@smithy/core"
     "node_modules/@aws/bedrock-token-generator/node_modules/@smithy/hash-node"
     "node_modules/@aws/bedrock-token-generator/node_modules/@smithy/invalid-dependency"
     "node_modules/@aws/bedrock-token-generator/node_modules/@smithy/node-config-provider"
     "node_modules/@aws/bedrock-token-generator/node_modules/@smithy/node-http-handler"
+    "node_modules/@aws/bedrock-token-generator/node_modules/@smithy/node-http-handler/node_modules/@smithy/core"
     "node_modules/@aws/bedrock-token-generator/node_modules/@smithy/protocol-http"
     "node_modules/@aws/bedrock-token-generator/node_modules/@smithy/signature-v4"
     "node_modules/@aws/bedrock-token-generator/node_modules/@smithy/types"

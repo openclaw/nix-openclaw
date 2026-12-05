@@ -13,15 +13,15 @@
   minHostVersion = ">=2026.5.28";
   expectedIntegrity = "";
   packageName = "@openclaw/tokenjuice";
-  version = "2026.11.6";
-  tarballUrl = "https://registry.npmjs.org/@openclaw/tokenjuice/-/tokenjuice-2026.11.6.tgz";
-  npmIntegrity = "sha512-XzRwvwlNw5vDpnJ7auc4ZIaeeRL6AexCvGNTJHIZxeTtrLONZ0HFrUKqOkHB80WXNaEc2Fl2jMtEaYsf3Zic7w==";
-  npmShasum = "22e2a5cee272cf2ce97d18c89c6c1b6233a4b2e2";
-  nixHash = "sha256-gzdhn4i2QC60GpT7nemAaFqVn3sD3m2clSaP12Yvh8I=";
+  version = "2026.12.2";
+  tarballUrl = "https://registry.npmjs.org/@openclaw/tokenjuice/-/tokenjuice-2026.12.2.tgz";
+  npmIntegrity = "sha512-95XOjhqETEUQquWualryY7NezRB5FR24ICsbl7oxHTyH2MGLTA2SOHzHO0crYH2LUJLgGk3CdcJEiSAj/JAWXg==";
+  npmShasum = "63e4ed7c32a1848236ece118eca829beef55017e";
+  nixHash = "sha256-fmndIIz769H1ocEhnKYSkeElow07zXinMUdAxJ39IV4=";
   dependencyMode = "bundled";
   manifestId = "tokenjuice";
-  openclawCompat = ">=2026.11.6";
-  peerOpenClaw = ">=2026.11.6";
+  openclawCompat = ">=2026.12.2";
+  peerOpenClaw = ">=2026.12.2";
   runtimeExtensions = [
     "./dist/index.js"
   ];
@@ -35,7 +35,7 @@
     ];
   };
   dependencies = {
-    tokenjuice = "0.8.5";
+    tokenjuice = "0.11.2";
   };
   optionalDependencies = { };
   bundleDependencies = [

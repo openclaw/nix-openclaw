@@ -13,15 +13,15 @@
   minHostVersion = ">=2026.5.26";
   expectedIntegrity = "";
   packageName = "@openclaw/discord";
-  version = "2026.11.6";
-  tarballUrl = "https://registry.npmjs.org/@openclaw/discord/-/discord-2026.11.6.tgz";
-  npmIntegrity = "sha512-b97lRgRY9gnLgOVoH8+nBCmNZRvMkGNBvBTyL3CY94o3FFJXafRDdFHGvWPosxjvx42Ft4444UPt/4wmJHGgwA==";
-  npmShasum = "14fedfdf322a9c432137337d821e4b1d4a75059d";
-  nixHash = "sha256-zOarpGe2FVjps9cu+3eEWUpleXaAbDbXpAV55gy2tCs=";
+  version = "2026.12.2";
+  tarballUrl = "https://registry.npmjs.org/@openclaw/discord/-/discord-2026.12.2.tgz";
+  npmIntegrity = "sha512-hKcexrx3okjYQDDZhp35KakzDz3C+gkeVtTwGxscf6z1JDbNRLWYeyldFVQY6wIBxQf07SFy0ikCcpBTaTO/6g==";
+  npmShasum = "ff88f35108e73201f7c4dc0709adcb43aed3c4bc";
+  nixHash = "sha256-oEA/1epxZ79qxnD/EnJffpxU4vPeBsG6R+G3CAf8Hzo=";
   dependencyMode = "bundled";
   manifestId = "discord";
-  openclawCompat = ">=2026.11.6";
-  peerOpenClaw = ">=2026.11.6";
+  openclawCompat = ">=2026.12.2";
+  peerOpenClaw = ">=2026.12.2";
   runtimeExtensions = [
     "./dist/index.js"
   ];
@@ -40,8 +40,8 @@
     discord-api-types = "0.38.57";
     libopus-wasm = "0.4.1";
     mdast-util-from-markdown = "2.1.0";
-    typebox = "1.4.2";
-    undici = "8.12.3";
+    typebox = "1.4.3";
+    undici = "8.12.4";
     ws = "8.22.0";
     zod = "4.6.7";
   };

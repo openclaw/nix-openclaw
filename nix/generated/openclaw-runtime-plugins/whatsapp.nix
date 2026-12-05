@@ -13,15 +13,15 @@
   minHostVersion = ">=2026.4.25";
   expectedIntegrity = "";
   packageName = "@openclaw/whatsapp";
-  version = "2026.11.6";
-  tarballUrl = "https://registry.npmjs.org/@openclaw/whatsapp/-/whatsapp-2026.11.6.tgz";
-  npmIntegrity = "sha512-4AI2cY+icHEA/4VBd5ghIG2taLIfWtd2J7cuMtUgdEDLFN676G3DjuhhlQ34CQ0nkxDFJRnM0/cs6XK7VvMLSA==";
-  npmShasum = "725ddfc5d3802634ebfa4781bd10d62fe1d08d84";
-  nixHash = "sha256-o+xDpWmeNBe0KvcJj1mTQP96pOd6TPnlUin3K0fsLqI=";
+  version = "2026.12.2";
+  tarballUrl = "https://registry.npmjs.org/@openclaw/whatsapp/-/whatsapp-2026.12.2.tgz";
+  npmIntegrity = "sha512-KSbPMrdyxAIPnacX0jc9Zdz41Eb0gAV6aRnW+nzaZu1kifeSuvcFLQbNBwYdsOtXNBv0/AzxqQnewHLbi6QzwA==";
+  npmShasum = "1f0913a65af4d8466001caf2fab00684762d53f9";
+  nixHash = "sha256-Hd+ksheA6Dkp6fl+ZJZelq+LGcaulMCy+VEpR0b2s1M=";
   dependencyMode = "bundled";
   manifestId = "whatsapp";
-  openclawCompat = ">=2026.11.6";
-  peerOpenClaw = ">=2026.11.6";
+  openclawCompat = ">=2026.12.2";
+  peerOpenClaw = ">=2026.12.2";
   runtimeExtensions = [
     "./dist/index.js"
   ];
@@ -40,7 +40,7 @@
     audio-decode = "3.12.0";
     baileys = "7.0.0-rc14";
     solid-js = "2.0.0-rc.18";
-    typebox = "1.4.2";
+    typebox = "1.4.3";
   };
   optionalDependencies = { };
   bundleDependencies = [
@@ -100,6 +100,7 @@
     "node_modules/baileys/node_modules/@keyv/serialize"
     "node_modules/baileys/node_modules/@pinojs/redact"
     "node_modules/baileys/node_modules/@tokenizer/inflate"
+    "node_modules/baileys/node_modules/@tokenizer/inflate/node_modules/strtok3"
     "node_modules/baileys/node_modules/@tokenizer/token"
     "node_modules/baileys/node_modules/async-mutex"
     "node_modules/baileys/node_modules/atomic-sleep"
@@ -109,6 +110,7 @@
     "node_modules/baileys/node_modules/debug"
     "node_modules/baileys/node_modules/eventemitter3"
     "node_modules/baileys/node_modules/file-type"
+    "node_modules/baileys/node_modules/file-type/node_modules/strtok3"
     "node_modules/baileys/node_modules/hashery"
     "node_modules/baileys/node_modules/hookified"
     "node_modules/baileys/node_modules/ieee754"
