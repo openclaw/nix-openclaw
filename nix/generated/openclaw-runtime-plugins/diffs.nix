@@ -13,15 +13,15 @@
   minHostVersion = ">=2026.4.30";
   expectedIntegrity = "";
   packageName = "@openclaw/diffs";
-  version = "2026.11.6";
-  tarballUrl = "https://registry.npmjs.org/@openclaw/diffs/-/diffs-2026.11.6.tgz";
-  npmIntegrity = "sha512-M4sb4aZ1tGfXQjD+PjWVPAqgme6r2TxZyN3IxRq5JMTzMjBgEldCp2omem6XkVMjiln9vfhruK2AeNGZznN/Jw==";
-  npmShasum = "337e0041a8c7ffc4230ef7e0aea06ce2584d547e";
-  nixHash = "sha256-ih+P1PSsHbr34VDV2plfXk41F8fJI2imCLRBh2QMDd0=";
+  version = "2026.12.2";
+  tarballUrl = "https://registry.npmjs.org/@openclaw/diffs/-/diffs-2026.12.2.tgz";
+  npmIntegrity = "sha512-dBp9zUPPX83jK216xeROacWe/SlCYUjgy51HOWRmFbJxAVgGovXzgDFD9sFVzT0E5tPkeL/WORdA2ZbsaP6C0g==";
+  npmShasum = "e0f153ef634da11df6e59b1e1b4bfede2d989bc8";
+  nixHash = "sha256-r2+zf7LgEvfCeV/8z7FLEbUpdAgEyKB8eZIyKDqbzJQ=";
   dependencyMode = "bundled";
   manifestId = "diffs";
-  openclawCompat = ">=2026.11.6";
-  peerOpenClaw = ">=2026.11.6";
+  openclawCompat = ">=2026.12.2";
+  peerOpenClaw = ">=2026.12.2";
   runtimeExtensions = [
     "./dist/index.js"
   ];
@@ -33,10 +33,10 @@
     ];
   };
   dependencies = {
-    "@pierre/diffs" = "1.5.2";
+    "@pierre/diffs" = "1.6.2";
     "@shikijs/langs" = "4.5.0";
     playwright-core = "1.64.1";
-    typebox = "1.4.2";
+    typebox = "1.4.3";
     zod = "4.6.7";
   };
   optionalDependencies = { };
@@ -49,6 +49,7 @@
   ];
   bundledPackageRoots = [
     "node_modules/@pierre/diffs"
+    "node_modules/@pierre/diffs/node_modules/@pierre/highlights"
     "node_modules/@pierre/diffs/node_modules/@pierre/theme"
     "node_modules/@pierre/diffs/node_modules/@pierre/theming"
     "node_modules/@pierre/diffs/node_modules/@shikijs/core"
@@ -56,7 +57,6 @@
     "node_modules/@pierre/diffs/node_modules/@shikijs/engine-oniguruma"
     "node_modules/@pierre/diffs/node_modules/@shikijs/primitive"
     "node_modules/@pierre/diffs/node_modules/@shikijs/themes"
-    "node_modules/@pierre/diffs/node_modules/@shikijs/transformers"
     "node_modules/@pierre/diffs/node_modules/@shikijs/types"
     "node_modules/@pierre/diffs/node_modules/@shikijs/vscode-textmate"
     "node_modules/@pierre/diffs/node_modules/@types/hast"
