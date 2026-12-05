@@ -265,7 +265,9 @@
             packageSetStable.nodejs_24
             packageSetStable.node-semver
             pkgs.bash
+            pkgs.coreutils
             pkgs.git
+            pkgs.gnused
             pkgs.nixfmt-tree
             pkgs.nil
           ];

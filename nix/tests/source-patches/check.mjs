@@ -22,13 +22,27 @@ try {
   const variants = legacyDiscovery ? ["", availabilityImport].map((addedImport) => beforeAvailabilityImport.replace(
       'import type { PluginCandidate, PluginDiscoveryResult }',
       `${addedImport}import type { PluginCandidate, PluginDiscoveryResult }`,
-    )) : [originalDiscovery];
+    )) : [originalDiscovery, originalDiscovery.replace(
+      /import type \{[^}]*\} from "\.\/discovery.types.js";/,
+      'import type {\n  PluginCandidate,\n  PluginDiscoveryResult,\n} from "./discovery.types.js";',
+    )];
   for (const variant of variants) {
     fs.writeFileSync(discoveryPath, variant);
     const probe = spawnSync(process.execPath, [patchScript, "--dry-run"], { cwd: root, encoding: "utf8" });
     assert.equal(probe.status, 0, probe.stdout + probe.stderr);
   }
   fs.writeFileSync(discoveryPath, originalDiscovery);
+  const wrongImport = originalDiscovery.replace(
+    'import { shouldRejectHardlinkedPluginFiles } from "./hardlink-policy.js";',
+    'import { unrelatedPolicy } from "./hardlink-policy.js";',
+  );
+  if (wrongImport !== originalDiscovery) {
+    fs.writeFileSync(discoveryPath, wrongImport);
+    const rejected = spawnSync(process.execPath, [patchScript], { cwd: root, encoding: "utf8" });
+    assert.notEqual(rejected.status, 0, "the exact policy import must still match");
+    assert.equal(fs.readFileSync(discoveryPath, "utf8"), wrongImport, "preflight must not partially patch");
+    fs.writeFileSync(discoveryPath, originalDiscovery);
+  }
   const originalAssets = fs.readFileSync(path.join(root, "src/plugins/control-ui-assets.ts"), "utf8");
   const reloadPath = path.join(root, "src/gateway/control-ui-plugin-assets.ts");
   const originalReload = fs.readFileSync(reloadPath, "utf8");

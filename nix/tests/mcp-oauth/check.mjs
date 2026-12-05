@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import vm from "node:vm";
+import { runtimeModules, functionDeclaration } from "../runtime-modules.mjs";
 
 const root = process.env.OPENCLAW_PACKAGE_ROOT;
 assert.ok(root, "OPENCLAW_PACKAGE_ROOT is required");
@@ -64,12 +65,10 @@ for (const issuer of [hostileIssuer, realIssuer]) {
 }
 
 // Exercise the installed provider's storage boundary without opening user state.
-const sources = fs.readdirSync(path.join(root, "dist"))
-  .filter((name) => /\.m?js$/.test(name))
-  .map((name) => fs.readFileSync(path.join(root, "dist", name), "utf8"))
+const sources = runtimeModules(root).map(({ source }) => source)
   .filter((source) => source.includes("function createMcpOAuthClientProvider("));
 assert.equal(sources.length, 1, "expected one installed MCP OAuth provider");
-const body = sources[0].match(/^(?:async )?function createMcpOAuthClientProvider\([^\n]*\) \{\n[\s\S]*?^\}/m)?.[0];
+const body = functionDeclaration(sources[0], "createMcpOAuthClientProvider");
 assert.ok(body, "unsupported installed MCP OAuth provider");
 let store = {};
 const context = vm.createContext({
@@ -84,8 +83,8 @@ const context = vm.createContext({
   beginMcpOAuthAuthorization: (value) => ({ ...value }),
   resolveTokenExpiresAt: () => undefined,
 });
-const reuse = sources[0].match(/^function canReuseStoredTokens\([^\n]*\) \{\n[\s\S]*?^\}/m)?.[0];
-if (reuse) vm.runInContext(reuse, context);
+if (sources[0].includes("function canReuseStoredTokens(")) vm.runInContext(functionDeclaration(sources[0], "canReuseStoredTokens"), context);
+if (sources[0].includes("function hasRegisteredOAuthRedirect(")) vm.runInContext(functionDeclaration(sources[0], "hasRegisteredOAuthRedirect"), context);
 vm.runInContext(body, context);
 const provider = await context.createMcpOAuthClientProvider({ identity: { storeKey: "test" }, lease: { assertOwned: async () => {} } });
 for (const issuer of [undefined, null, "", 123, realIssuer]) {
@@ -106,9 +105,7 @@ assert.equal(store.tokens.issuer, realIssuer);
 // Exercise the packaged resolver too: provider-only tests miss early returns.
 if (sources[0].includes("readMcpOAuthStoreReadOnly(")) {
   const extract = (name) => {
-    const body = sources[0].match(new RegExp(`^(?:async )?function ${name}\\([^\\n]*\\) \\{\\n[\\s\\S]*?^\\}`, "m"))?.[0];
-    assert.ok(body, `MCP OAuth issuer patch: missing ${name}`);
-    return body;
+    return functionDeclaration(sources[0], name);
   };
   const resolverContext = vm.createContext({
     TOKEN_EXPIRY_SKEW_MS: 60000,
@@ -118,7 +115,7 @@ if (sources[0].includes("readMcpOAuthStoreReadOnly(")) {
     mcpOAuthAuthorizationRequiredError: () => new Error("requires OAuth authorization"),
     readMcpOAuthStoreReadOnly: async () => store,
     readMcpOAuthStore: async () => store,
-    withMcpOAuthLease: async (_key, run) => run({ assertOwned: async () => {} }, {}),
+    withMcpOAuthLease: async (_key, run) => run({ assertOwned: async () => {} }, { admission: {} }),
   });
   vm.runInContext(extract("isStoredMcpOAuthAccessTokenUsable"), resolverContext);
   vm.runInContext(extract("resolveMcpOAuthAccessToken"), resolverContext);

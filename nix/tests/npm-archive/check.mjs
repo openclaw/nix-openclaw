@@ -5,6 +5,11 @@ import path from "node:path";
 import { createRequire } from "node:module";
 
 const require = createRequire(path.join(process.env.OPENCLAW_PACKAGE_ROOT, "package.json"));
+const manifest = JSON.parse(fs.readFileSync(path.join(process.env.OPENCLAW_PACKAGE_ROOT, "package.json"), "utf8"));
+if (!manifest.dependencies?.tar) {
+  await import("./check-fs-safe.mjs");
+  process.exit(0);
+}
 const { Header, create, extract, list } = require("tar");
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "openclaw-tar-"));
 try {

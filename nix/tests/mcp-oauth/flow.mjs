@@ -7,11 +7,11 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
+import { runtimeModules } from "../runtime-modules.mjs";
 
 async function entryPoints(root, marker) {
-  const files = fs.readdirSync(path.join(root, "dist"))
-    .filter((name) => /\.m?js$/.test(name))
-    .filter((name) => fs.readFileSync(path.join(root, "dist", name), "utf8").includes(`function ${marker}(`));
+  const files = runtimeModules(root)
+    .filter(({ source }) => source.includes(`function ${marker}(`)).map(({ name }) => name);
   assert.equal(files.length, 1, marker);
   const exports = Object.values(await import(pathToFileURL(path.join(root, "dist", files[0]))));
   return (name) => {
