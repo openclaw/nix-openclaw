@@ -19,7 +19,7 @@ test("compact shared graph selection excludes sealed workers and rejects unrecog
   const marker = "function shouldRejectHardlinkedPluginFiles(e){";
   assert.equal(usesCompactNpmContract(new Map([["managed-handoff-runtime.mjs", marker]])), false);
   assert.equal(usesCompactNpmContract(new Map([["hardlink-policy-new.mjs", marker]])), true);
-  assert.throws(() => verifyCompactNpmContract(new Map([["hardlink-policy-DoZuEcBt.mjs", marker]])), /compact policy contract is unsupported/);
+  assert.throws(() => verifyCompactNpmContract(new Map([["hardlink-policy-DoZuEcBt.mjs", marker]])), /compact ownership layout is unsupported/);
 });
 
 test("compact transforms retain ownership, install, issuer and refresh-lease boundaries", async () => {

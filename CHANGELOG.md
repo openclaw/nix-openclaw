@@ -6,6 +6,8 @@ Older repository history is available in git.
 
 ## Unreleased
 
+- Support OpenClaw 2026.12.3's compact runtime graph with explicitly audited chunk fingerprints, retaining 2026.12.2 support, sealed workers, Nix ownership checks, and OAuth issuer and refresh-lease guards.
+
 - Restore security lock contracts after the OpenClaw 2026.12.2 pin: require its fs-safe archive backend when tar is absent, retain patched tar checks for legacy and transitive dependencies, and enforce WebSocket and minimatch floors at their resolved locations.
 
 - Support OpenClaw 2026.12.2's compact runtime graph while retaining 2026.11.6: verify shared chunk fingerprints, preserve sealed workers, and enforce Nix ownership and OAuth issuer boundaries with the relocated helpers. Bind Git shim installation to trusted Nix utilities, adapt source overrides to multiline imports, validate the active archive backend, and resolve Hono through its MCP transport owner.

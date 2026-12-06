@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { patchAgentGitInstaller } from "./patch-openclaw-agent-git.mjs";
 
-// Audited npm 2026.12.2 shared graph. The separately sealed workers are not
+// Audited npm shared graphs. The separately sealed workers are not
 // importable runtime chunks and must never receive these substitutions.
 export const compactContracts = {
   policy: ["hardlink-policy-DoZuEcBt.mjs", "a446cf1cf65a5b188d4e851565f950bced26bd24f0e3f72d9685487497e71044"],
@@ -15,21 +15,48 @@ export const compactContracts = {
   gitShim: ["agent-git-shim-install-CvCEPpDO.mjs", "2a0ebd922c28b74810b5f420c8bedc0ab0159dfb114eec2041a480710e536257"],
 };
 
+export const compactLayouts = {
+  "2026.12.2": compactContracts,
+  "2026.12.3": {
+    ...compactContracts,
+    ownership: ["discovery-bwOdF_BW.mjs", "6dd79b235d0ffe690f66790b57cd8a14180a923ff17a146d1195147070f2413d"],
+    install: ["missing-configured-plugin-install-ClP7DNcZ.mjs", "4b4d0b8e266231f7e6e78978ef74c9d3e9c89a0dd8a22865af878a6b17067d49"],
+    oauth: ["mcp-oauth-B_0XTiXc.mjs", "35c0dd5edcaf174c2587176317c7ec244a033a85ee166d62c7d682a131284831"],
+    reload: ["control-ui-plugin-assets-BgmPRwav.mjs", "e1e2571a0f783bd7b14dbba5f6243a73b58ffaee499c2542c93ce99bd3945e8b"],
+  },
+};
+
 export function usesCompactNpmContract(modules) {
   return [...modules].some(([name, source]) => name.startsWith("hardlink-policy-") &&
     source.includes("function shouldRejectHardlinkedPluginFiles(e){"));
 }
 
-export function verifyCompactNpmContract(modules) {
+function verifiedCompactNpmContract(modules) {
+  const layouts = Object.values(compactLayouts).filter((contract) => modules.has(contract.ownership[0]));
+  if (layouts.length !== 1) {
+    throw new Error("OpenClaw compact ownership layout is unsupported or ambiguous");
+  }
+  const contract = layouts[0];
+  for (const layout of Object.values(compactLayouts)) {
+    for (const [key, [name]] of Object.entries(layout)) {
+      if (name !== contract[key][0] && modules.has(name)) {
+        throw new Error(`OpenClaw compact ${key} layout is unsupported: mixed release chunk ${name}`);
+      }
+    }
+  }
   const sources = {};
-  for (const [key, [name, expected]] of Object.entries(compactContracts)) {
+  for (const [key, [name, expected]] of Object.entries(contract)) {
     const source = modules.get(name);
     if (source === undefined || createHash("sha256").update(source).digest("hex") !== expected) {
       throw new Error(`OpenClaw compact ${key} contract is unsupported or already patched: ${name}`);
     }
     sources[key] = source;
   }
-  return sources;
+  return { contract, sources };
+}
+
+export function verifyCompactNpmContract(modules) {
+  return verifiedCompactNpmContract(modules).sources;
 }
 
 function replaceOnce(source, before, after, label) {
@@ -62,6 +89,6 @@ export function transformCompactNpmSources(sources, env = process.env) {
 }
 
 export function patchCompactNpmBundle(modules) {
-  const sources = verifyCompactNpmContract(modules);
-  return Object.entries(transformCompactNpmSources(sources)).map(([key, source]) => [compactContracts[key][0], source]);
+  const { contract, sources } = verifiedCompactNpmContract(modules);
+  return Object.entries(transformCompactNpmSources(sources)).map(([key, source]) => [contract[key][0], source]);
 }
