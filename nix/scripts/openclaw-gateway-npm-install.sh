@@ -50,6 +50,20 @@ done
 # installed tree: record the security overrides as its pins and drop npm.
 log_step "align OpenClaw package manifest"
 "$NODE_BIN" "$OPENCLAW_ALIGN_PACKAGE_MANIFEST_SCRIPT" "$PWD/package.json" "$modules_root/openclaw" npm
+# npmConfigHook's patchShebangs rewrote this CLI's `#!/usr/bin/env node` to a
+# store path. OpenClaw ships a patched chrome-devtools-mcp and checks this
+# file's hash before it sends its runtime to a cloud worker, so restore it.
+log_step "restore chrome-devtools-mcp CLI shebang"
+for mcp_cli in "$modules_root/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js" \
+  "$root/node_modules/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js"; do
+  if [ -f "$mcp_cli" ] && head -n 1 "$mcp_cli" | grep -q '^#!/nix/store/[^ ]*/bin/node$'; then
+    mcp_tmp="$(mktemp)"
+    { printf '#!/usr/bin/env node\n'; tail -n +2 "$mcp_cli"; } > "$mcp_tmp"
+    chmod u+w "$mcp_cli"
+    cat "$mcp_tmp" > "$mcp_cli"
+    rm -f "$mcp_tmp"
+  fi
+done
 log_step "patch npm dist"
 OPENCLAW_PACKAGE_ROOT="$root" "$NODE_BIN" "$OPENCLAW_PATCH_NPM_DIST_SCRIPT"
 
