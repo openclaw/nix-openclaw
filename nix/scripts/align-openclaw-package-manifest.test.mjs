@@ -5,10 +5,10 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-const script = path.join(import.meta.dirname, "align-openclaw-npm-override-pins.mjs");
+const script = path.join(import.meta.dirname, "align-openclaw-package-manifest.mjs");
 
 // The gateway's installed layout: npm hoists dependencies beside openclaw.
-function fixture(t, { overrides, openclaw, hoisted = {}, nested = {} }) {
+function fixture(t, { overrides, openclaw, hoisted = {}, nested = {}, removed = [] }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "align-pins-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const write = (file, value) => {
@@ -26,7 +26,7 @@ function fixture(t, { overrides, openclaw, hoisted = {}, nested = {} }) {
   for (const [name, version] of Object.entries(nested)) {
     write(path.join(packageRoot, "node_modules", name, "package.json"), { name, version });
   }
-  const run = () => spawnSync(process.execPath, [script, wrapper, packageRoot], { encoding: "utf8" });
+  const run = () => spawnSync(process.execPath, [script, wrapper, packageRoot, ...removed], { encoding: "utf8" });
   const manifest = () => JSON.parse(fs.readFileSync(path.join(packageRoot, "package.json"), "utf8"));
   return { run, manifest };
 }
@@ -83,4 +83,31 @@ test("a mismatch on a package the wrapper does not override fails", (t) => {
   const result = run();
   assert.equal(result.status, 1);
   assert.match(result.stderr, /zod: OpenClaw pins 4\.6\.7, but 4\.6\.8 is installed and the wrapper does not override it/);
+});
+
+test("a dependency the Nix package removes is dropped from the manifest", (t) => {
+  const { run, manifest } = fixture(t, {
+    overrides: { ws: "8.23.1" },
+    openclaw: { dependencies: { npm: "12.2.1", ws: "8.22.0" }, optionalDependencies: { kept: "1.0.0" } },
+    hoisted: { ws: "8.23.1" },
+    removed: ["npm", "absent-from-manifest"],
+  });
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(manifest().dependencies, { ws: "8.23.1" });
+  assert.deepEqual(manifest().optionalDependencies, { kept: "1.0.0" });
+  assert.match(result.stdout, /drop dependency npm 12\.2\.1/);
+});
+
+test("a package listed as removed that is still installed fails", (t) => {
+  const { run, manifest } = fixture(t, {
+    overrides: {},
+    openclaw: { dependencies: { npm: "12.2.1" } },
+    hoisted: { npm: "12.2.1" },
+    removed: ["npm"],
+  });
+  const result = run();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /npm: listed as removed, but 12\.2\.1 is still installed/);
+  assert.deepEqual(manifest().dependencies, { npm: "12.2.1" });
 });

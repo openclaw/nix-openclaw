@@ -64,7 +64,7 @@ function fixture(t, layout = "mixed") {
       version: "1.0.0",
       type: "module",
       files: ["dist/", "docs/", "skills/"],
-      dependencies: { "p-limit": "^7.0.0", "p-locate": "^4.0.0", "@fixture/scoped": "3.0.0" },
+      dependencies: { "p-limit": "^7.0.0", "p-locate": "^4.0.0", "@fixture/scoped": "3.0.0", npm: "12.1.0" },
       optionalDependencies: { "omitted-platform-addon": "1.0.0" },
     }),
   );
@@ -154,7 +154,7 @@ fs.writeFileSync(path.join(process.env.OPENCLAW_PACKAGE_ROOT, "patch-seen"), "pa
           OPENCLAW_NPM_PACKAGE_ROOT: "node_modules/openclaw",
           OPENCLAW_RUNTIME_LAYOUT_SH: path.join(import.meta.dirname, "openclaw-stage-runtime.sh"),
           OPENCLAW_PATCH_NPM_DIST_SCRIPT: patcher,
-          OPENCLAW_ALIGN_NPM_OVERRIDE_PINS_SCRIPT: path.join(import.meta.dirname, "align-openclaw-npm-override-pins.mjs"),
+          OPENCLAW_ALIGN_PACKAGE_MANIFEST_SCRIPT: path.join(import.meta.dirname, "align-openclaw-package-manifest.mjs"),
           OPENCLAW_BUNDLED_ACPX: acpx,
         },
       }),

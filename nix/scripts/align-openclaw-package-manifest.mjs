@@ -1,13 +1,21 @@
 #!/usr/bin/env node
-// OpenClaw pins some dependencies to exact versions. Before it copies its
-// runtime to a cloud worker, it checks that each exact pin resolves to that
-// installed version and fails with "Node runtime dependency identity mismatch"
-// otherwise. The wrapper's security overrides install newer versions on
-// purpose, so this records the installed version as OpenClaw's pin.
+// Make OpenClaw's package.json describe the dependency tree Nix installs.
 //
-// Only packages that the wrapper overrides, at or above OpenClaw's pin, are
-// rewritten. An override below OpenClaw's pin, or a mismatch on a package the
-// wrapper does not override, fails the build: raise the override instead.
+// Before OpenClaw copies its runtime to a cloud worker, it walks this
+// manifest. Each exact pin must resolve to that installed version ("Node
+// runtime dependency identity mismatch"), and each non-optional dependency
+// must be installed ("Node runtime dependency is not installed"). The Nix
+// package differs from upstream in two deliberate ways:
+//
+// - The wrapper's security overrides install newer versions than some of
+//   OpenClaw's pins. Record the installed version as the pin. An override
+//   below OpenClaw's pin, or a mismatch on a package the wrapper does not
+//   override, fails the build: raise the override instead.
+// - The install step deletes some dependencies (the bundled npm CLI). Drop
+//   them from the manifest. A package listed as removed that is still
+//   installed fails the build.
+//
+// usage: align-openclaw-package-manifest.mjs <wrapper package.json> <openclaw package root> [removed package...]
 import fs from "node:fs";
 import path from "node:path";
 
@@ -45,21 +53,30 @@ function resolveInstalledManifest(packageRoot, name) {
   }
 }
 
-function alignOverridePins({ wrapperManifestPath, packageRoot }) {
+function alignManifest({ wrapperManifestPath, packageRoot, removed }) {
   const wrapper = JSON.parse(fs.readFileSync(wrapperManifestPath, "utf8"));
   const overridden = new Set(Object.keys(wrapper.overrides ?? {}).map(overridePackageName));
   const manifestPath = path.join(packageRoot, "package.json");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 
-  const pins = new Map();
+  const specs = new Map();
   for (const section of SECTIONS) {
-    for (const [name, spec] of Object.entries(manifest[section] ?? {})) pins.set(name, spec);
+    for (const [name, spec] of Object.entries(manifest[section] ?? {})) specs.set(name, spec);
   }
 
   const changes = [];
   const errors = [];
-  for (const [name, pin] of [...pins].toSorted(([a], [b]) => a.localeCompare(b))) {
-    if (!EXACT.test(pin)) continue;
+  for (const name of removed) {
+    if (!specs.has(name)) continue;
+    const installed = resolveInstalledManifest(packageRoot, name);
+    if (installed) {
+      errors.push(`${name}: listed as removed, but ${installed.version} is still installed`);
+    } else {
+      changes.push({ name, from: specs.get(name), to: undefined });
+    }
+  }
+  for (const [name, pin] of [...specs].toSorted(([a], [b]) => a.localeCompare(b))) {
+    if (!EXACT.test(pin) || removed.includes(name)) continue;
     const installed = resolveInstalledManifest(packageRoot, name);
     if (!installed || installed.version === pin) continue;
     if (!overridden.has(name)) {
@@ -71,13 +88,15 @@ function alignOverridePins({ wrapperManifestPath, packageRoot }) {
     }
   }
   if (errors.length > 0) {
-    throw new Error(`OpenClaw dependency pins do not match the installed tree:\n  ${errors.join("\n  ")}`);
+    throw new Error(`OpenClaw's package.json does not match the installed tree:\n  ${errors.join("\n  ")}`);
   }
   if (changes.length === 0) return changes;
 
   for (const { name, to } of changes) {
     for (const section of SECTIONS) {
-      if (manifest[section]?.[name] !== undefined) manifest[section][name] = to;
+      if (manifest[section]?.[name] === undefined) continue;
+      if (to === undefined) delete manifest[section][name];
+      else manifest[section][name] = to;
     }
   }
   const mode = fs.statSync(manifestPath).mode;
@@ -87,18 +106,19 @@ function alignOverridePins({ wrapperManifestPath, packageRoot }) {
   return changes;
 }
 
-const [wrapperManifestPath, packageRoot] = process.argv.slice(2);
+const [wrapperManifestPath, packageRoot, ...removed] = process.argv.slice(2);
 if (!wrapperManifestPath || !packageRoot) {
-  console.error("usage: align-openclaw-npm-override-pins.mjs <wrapper package.json> <openclaw package root>");
+  console.error("usage: align-openclaw-package-manifest.mjs <wrapper package.json> <openclaw package root> [removed package...]");
   process.exit(2);
 }
 let changes;
 try {
-  changes = alignOverridePins({ wrapperManifestPath, packageRoot });
+  changes = alignManifest({ wrapperManifestPath, packageRoot, removed });
 } catch (error) {
   console.error(error.message);
   process.exit(1);
 }
 for (const { name, from, to } of changes) {
-  console.log(`openclaw npm install: pin ${name} ${from} -> ${to} (wrapper override)`);
+  if (to === undefined) console.log(`openclaw npm install: drop dependency ${name} ${from} (removed from the Nix package)`);
+  else console.log(`openclaw npm install: pin ${name} ${from} -> ${to} (wrapper override)`);
 }

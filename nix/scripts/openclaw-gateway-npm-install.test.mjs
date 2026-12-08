@@ -22,6 +22,9 @@ for (const layout of ["hoisted", "nested"]) {
     for (const binary of ["npm", "npx"]) {
       assert.equal(fs.lstatSync(path.join(outputModules, ".bin", binary), { throwIfNoEntry: false }), undefined);
     }
+    // OpenClaw's manifest must not ask the cloud worker bootstrap for it either.
+    const manifest = JSON.parse(fs.readFileSync(path.join(f.root, "package.json"), "utf8"));
+    assert.equal(manifest.dependencies.npm, undefined);
   });
 }
 
