@@ -24,6 +24,17 @@ export const compactLayouts = {
     oauth: ["mcp-oauth-B_0XTiXc.mjs", "35c0dd5edcaf174c2587176317c7ec244a033a85ee166d62c7d682a131284831"],
     reload: ["control-ui-plugin-assets-BgmPRwav.mjs", "e1e2571a0f783bd7b14dbba5f6243a73b58ffaee499c2542c93ce99bd3945e8b"],
   },
+  "2026.12.6": {
+    ...compactContracts,
+    policy: ["hardlink-policy-CcI8Uah_.mjs", "566cf0e7f6eb7f5b9f79de3d666739efa3a3685edaac5df67f1695961155730b"],
+    cache: ["plugin-cache-files-D9iHb3xu.mjs", "c9e45f15de5a53436bfaf8426ee7dae1d657a6ebda0e43fb4ac0cb8cf20bc764"],
+    ownership: ["discovery-CcQj-ttm.mjs", "9c1edc3c7de413b4ad9036eb857a8887351556652458f85cd9ddb61d8c8d99ce"],
+    install: ["missing-configured-plugin-install-D9IQEkO8.mjs", "8e02003374033a8124006a003bfee3c1ac70aea0ee2ee5273c85f96cba40b510"],
+    oauth: ["mcp-oauth-D43jLl5L.mjs", "aa6f87cfce8e0ed4176b80a3550b0b3d4af536ea0714d50a90ef9990a7e51dd4"],
+    oauthStore: ["mcp-oauth-store-C1GntPzl.mjs", "ca19eff20d22dc9866066d4e05f1332957dd0b1cddf1dcefe45efa8f287c6214"],
+    assets: ["control-ui-assets-BQqgGGXL.mjs", "31f511bdc9d04fcb1b0d195bd8aea4c9f967b0e66fd477df572f513ae54b4ab6"],
+    reload: ["control-ui-plugin-assets-DiHhjTWJ.mjs", "47f9d8f9d57ef713bf4ad577e2d6b812231e81b633957463ca6b5e4e756f3ff0"],
+  },
 };
 
 export function usesCompactNpmContract(modules) {
@@ -39,7 +50,7 @@ function verifiedCompactNpmContract(modules) {
   const contract = layouts[0];
   for (const layout of Object.values(compactLayouts)) {
     for (const [key, [name]] of Object.entries(layout)) {
-      if (name !== contract[key][0] && modules.has(name)) {
+      if (name !== contract[key]?.[0] && modules.has(name)) {
         throw new Error(`OpenClaw compact ${key} layout is unsupported: mixed release chunk ${name}`);
       }
     }
@@ -76,16 +87,17 @@ export function transformCompactNpmSources(sources, env = process.env) {
   ]) {
     install = replaceOnce(install, loop, `if((e.env??process.env).OPENCLAW_NIX_MODE!=="1")${loop}`, "candidate loop");
   }
-  let oauth = sources.oauth;
-  for (const [before, after, label] of [
-    ["return r},async saveClientInformation", 'return typeof r?.issuer==="string"&&r.issuer.length>0?r:void 0},async saveClientInformation', "OAuth client getter"],
-    ["return canReuseStoredTokens(t)?t.tokens:void 0", 'return typeof t.tokens?.issuer==="string"&&t.tokens.issuer.length>0&&canReuseStoredTokens(t)?t.tokens:void 0', "OAuth token getter"],
-    ["if(!n?.access_token||t.rejectedAccessToken===n.access_token)", 'if(!n?.access_token||typeof n.issuer!=="string"||!n.issuer||t.rejectedAccessToken===n.access_token)', "OAuth read-only helper"],
-    ["const c=!o?.access_token||s;", 'const c=!o?.access_token||typeof o.issuer!=="string"||!o.issuer||s;', "OAuth authorization challenge"],
-    ["if(!o?.access_token){", 'if(!o?.access_token||typeof o.issuer!=="string"||!o.issuer){', "OAuth leased token resolver"],
-  ]) oauth = replaceOnce(oauth, before, after, label);
+  const helper = sources.oauthStore === undefined ? "oauth" : "oauthStore";
+  const oauthSources = { oauth: sources.oauth, [helper]: sources[helper] };
+  for (const [key, before, after, label] of [
+    ["oauth", "return r},async saveClientInformation", 'return typeof r?.issuer==="string"&&r.issuer.length>0?r:void 0},async saveClientInformation', "OAuth client getter"],
+    ["oauth", "return canReuseStoredTokens(t)?t.tokens:void 0", 'return typeof t.tokens?.issuer==="string"&&t.tokens.issuer.length>0&&canReuseStoredTokens(t)?t.tokens:void 0', "OAuth token getter"],
+    [helper, "if(!n?.access_token||t.rejectedAccessToken===n.access_token)", 'if(!n?.access_token||typeof n.issuer!=="string"||!n.issuer||t.rejectedAccessToken===n.access_token)', "OAuth read-only helper"],
+    ["oauth", "const c=!o?.access_token||s;", 'const c=!o?.access_token||typeof o.issuer!=="string"||!o.issuer||s;', "OAuth authorization challenge"],
+    ["oauth", "if(!o?.access_token){", 'if(!o?.access_token||typeof o.issuer!=="string"||!o.issuer){', "OAuth leased token resolver"],
+  ]) oauthSources[key] = replaceOnce(oauthSources[key], before, after, label);
   const gitShim = patchAgentGitInstaller(sources.gitShim, env);
-  return { ownership, install, oauth, gitShim };
+  return { ownership, install, ...oauthSources, gitShim };
 }
 
 export function patchCompactNpmBundle(modules) {
