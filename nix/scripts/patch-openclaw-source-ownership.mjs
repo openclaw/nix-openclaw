@@ -20,9 +20,12 @@ if (assets.includes("options.rejectHardlinks")) {
   const compact = (text) => text.replace(/\s+/g, " ");
   assert.match(compact(assets), /options: \{ rejectHardlinks\?: boolean \} = \{\},? \) \{ const pluginRoot = await root\(rootDir, \{ hardlinks: options.rejectHardlinks === false \? "allow" : "reject", symlinks: "reject",/);
   assert.match(reload, /import \{ shouldRejectHardlinkedPluginFiles \} from "\.\.\/plugins\/hardlink-policy.js";/);
-  assert.ok(compact(reload).includes('await readPluginControlUiAssets( record.rootDir, declaration, { rejectHardlinks: shouldRejectHardlinkedPluginFiles({ origin: record.origin, rootDir: record.rootDir, }), }, )'));
-  assert.ok(compact(reload).includes('const rejectManifestHardlinks = shouldRejectHardlinkedPluginFiles({ origin: record.origin, rootDir, });'));
-  assert.ok(compact(reload).includes('loadPluginManifest(rootDir, rejectManifestHardlinks, rootDir)'));
+  const canonical = (text) => compact(text).replace(/ ?([(){},:;=]) ?/g, "$1").replace(/,(?=[)}])/g, "");
+  for (const call of [
+    "await readPluginControlUiAssets(record.rootDir, declaration, { rejectHardlinks: shouldRejectHardlinkedPluginFiles({ origin: record.origin, rootDir: record.rootDir }) })",
+    "const rejectManifestHardlinks = shouldRejectHardlinkedPluginFiles({ origin: record.origin, rootDir });",
+    "loadPluginManifest(rootDir, rejectManifestHardlinks, rootDir)",
+  ]) assert.ok(canonical(reload).includes(canonical(call)), call);
 } else {
   patches.push(process.env.PATCH_NIX_STORE_PLUGIN_CONTROL_UI);
 }
