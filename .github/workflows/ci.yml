@@ -88,7 +88,7 @@ jobs:
     # launchd step applies the already-built activation package from an explicit
     # out-link so later builds cannot accidentally replace the `result` symlink.
     # Fork PRs run on the standard GitHub-hosted macOS runner.
-    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'macos-latest' || 'xcode-27' }}
+    runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - name: Checkout
