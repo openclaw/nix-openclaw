@@ -30,8 +30,9 @@ CI selects those same packages with `nix shell` on both Linux and macOS.
 Gateway smoke checks allow up to 90 seconds for cold startup, including state
 worker initialization, and still require a successful authenticated health probe.
 
-The provenance job also gates maintainer and same-repository authorization; the
-platform jobs depend on it. Linux and macOS 27 (`xcode-27`) retain all supported-surface
+CI runs for fork PRs after a maintainer approves the workflow run; the repository
+requires approval for all outside contributors. The platform jobs depend on the
+provenance job. Linux and macOS 27 (`xcode-27`) retain all supported-surface
 checks. The historical installed-baseline qualification still verifies Node 22
 from its pinned historical package; current packaging contracts use Node 24.
 The baseline pins historical commit `393177115c64d5066f174967cb94eb10aadd6a3e`,

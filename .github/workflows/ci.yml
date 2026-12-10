@@ -24,12 +24,7 @@ jobs:
     name: Flake input provenance
     # Policy proof only: flake.lock must not pull unreviewed GitHub owners into
     # the build graph. This job intentionally builds no packages.
-    if: >-
-      ${{
-        github.repository == 'openclaw/nix-openclaw' &&
-        (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
-        contains(fromJSON('["Asleep123","asleep123","badlogic","bjesuiter","christianklotz","cpojer","Evizero","evizero","gumadeiras","joshp123","mbelinky","mukhtharcm","obviyus","onutc","pasogott","sebslight","sergiopesch","shakkernerd","steipete","Takhoffman","takhoffman","thewilloftheshadow","tyler6204","vignesh07","vincentkoc","github-actions[bot]"]'), github.actor)
-      }}
+    if: ${{ github.repository == 'openclaw/nix-openclaw' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
