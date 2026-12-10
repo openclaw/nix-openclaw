@@ -93,7 +93,7 @@ for (const variant of ["js", "mjs", "mjs-optimized-realpath", "mjs-cached-native
   const cachedNativeRealpath = variant === "mjs-cached-native-realpath" || contextLoops;
   const optimizedRealpath = variant === "mjs-optimized-realpath" || cachedNativeRealpath;
   const fixtureFor = (t) => fixture(t, ext, { optimizedRealpath, cachedNativeRealpath, contextLoops, parentRealpath });
-  test(`${variant}: emitted ownership/policy preserve guards and env boundaries`, async (t) => {
+  test(`${variant}: unmodified ownership/policy preserve upstream behavior`, async (t) => {
     const f = fixtureFor(t),
       result = patch(f);
     assert.equal(result.status, 0, result.stderr);
@@ -118,15 +118,15 @@ for (const variant of ["js", "mjs", "mjs-optimized-realpath", "mjs-cached-native
             const params = { ...paramsFor(rootDir), origin, env: supplied };
             const reject = origin !== "bundled" && !(nix && store);
             assert.equal(policy(params), reject);
-            assert.equal(check(params)?.reason ?? null, reject ? "path_suspicious_ownership" : null);
+            assert.equal(check(params)?.reason ?? null, origin !== "bundled" ? "path_suspicious_ownership" : null);
             for (const uid of [null, 200]) assert.equal(check({ ...params, uid }), null);
           }
         }
     }
     process.env.OPENCLAW_NIX_MODE = "0";
     const params = { ...paramsFor("/nix/store/pkg"), ownershipUid: 100, env: envFor("1") };
-    assert.equal(check(params), null);
-    assert.equal(discover(params).reason, "path_suspicious_ownership"); // Existing caller-env loss is not repaired here.
+    assert.equal(check(params).reason, "path_suspicious_ownership");
+    assert.equal(discover(params).reason, "path_suspicious_ownership");
     facts.stats.set(params.rootDir, { mode: 0o755, uid: 0 });
     assert.equal(check({ ...params, env: {} }), null);
     facts.stats.set(params.rootDir, { mode: 0o777, uid: 0 });
@@ -161,7 +161,7 @@ for (const variant of ["js", "mjs", "mjs-optimized-realpath", "mjs-cached-native
     facts.roots.clear();
     assert.equal(check(params).reason, "path_stat_failed");
   });
-  test(`${variant}: candidate effects and existing diagnostic/recorded-repair limitations`, async (t) => {
+  test(`${variant}: candidate selection is left to upstream`, async (t) => {
     const f = fixtureFor(t);
     assert.equal(patch(f).status, 0);
     const module = await load(f, f.install),
@@ -173,7 +173,7 @@ for (const variant of ["js", "mjs", "mjs-optimized-realpath", "mjs-cached-native
         module.effects.length = 0;
         const params = { cfg, env: envFor(mode), recorded: true };
         await module.repair(params);
-        const candidates = mode === "1" ? [] : ["candidate-install"];
+        const candidates = ["candidate-install"];
         assert.deepEqual(module.effects, ["recorded-update", ...candidates]);
         assert.deepEqual(await module.health(params), candidates);
       }
@@ -200,15 +200,10 @@ for (const variant of ["js", "mjs", "mjs-optimized-realpath", "mjs-cached-native
     "cache-call": ["policy", "?? path.resolve(rootDir)", '?? "/nix/store"'],
     "cache-body": ["dependency", ext === "js" ? "return resolved;" : "return facts[key];", 'return "/nix/store";'],
     "env-contract": ["environment", '=== "1"', '!== "0"'],
-    "late-loop": ["install", "HealthIssues", "UnrecognizedHealth"],
-    "mixed-patched": ["install", "\tfor (const candidate", "\tif (true) for (const candidate"],
-    ...(contextLoops ? {
-      "wrong-context": ["install", "installContext.collectInstallCandidates(nextRecords", "context.collectInstallCandidates(nextRecords"],
-      "wrong-records": ["install", "context.collectInstallCandidates(records", "context.collectInstallCandidates(nextRecords"],
-    } : {}),
+
   };
-  const missing = ["policy", "discovery", "install"].flatMap((role) => [`missing-${role}`, `duplicate-${role}`]);
-  const ownerFaults = [...missing, ...Object.keys(mutations), "co-located"];
+  const missing = ["policy", "discovery"].flatMap((role) => [`missing-${role}`, `duplicate-${role}`]);
+  const ownerFaults = [...missing, ...Object.keys(mutations)];
   for (const fault of [...ownerFaults, "nested-only", "symlink-only", "directory-only"]) {
     test(`${variant}: rejects ${fault} before any write`, (t) => {
       const f = fixtureFor(t);

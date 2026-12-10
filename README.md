@@ -68,6 +68,13 @@ You talk to Telegram, your machine does things.
 
 ## OpenClaw Runtime Plugins
 
+Nix-store plugin ownership, Doctor missing-plugin selection, and host Git-wrapper
+installation use upstream OpenClaw behavior rather than rewriting those runtime
+chunks. This requires a packaged release containing upstream PRs
+[#217366](https://github.com/openclaw/openclaw/pull/217366),
+[#217367](https://github.com/openclaw/openclaw/pull/217367), and
+[#217375](https://github.com/openclaw/openclaw/pull/217375).
+
 Plugin Control UI assets and manifest reloads support Nix-store hardlinks when
 running in Nix mode, including stores optimized with `auto-optimise-store`.
 Mutable plugin roots retain the upstream hardlink restrictions. Bundled ACPX entry points use regular-file facades so runtime artifact identity checks can read them while their imports retain the canonical compiled module graph.

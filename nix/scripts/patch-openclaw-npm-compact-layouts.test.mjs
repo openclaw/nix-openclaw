@@ -15,7 +15,6 @@ const fixtures = Object.fromEntries(Object.entries(compactLayouts).map(([version
   ...Object.fromEntries(Object.values(layout).filter(([name]) => name in shared).map(([name]) => [name, shared[name]])),
   ...readFixture(version),
 }]));
-const trustedEnv = { OPENCLAW_COREUTILS_BIN: "/trusted/bin", OPENCLAW_GNUSED_BIN: "/trusted/bin" };
 const sealedWorkers = ["managed-handoff-runtime.mjs", "package-update-activation-recovery.mjs"];
 
 for (const [version, fixture] of Object.entries(fixtures)) {
@@ -31,12 +30,12 @@ for (const [version, fixture] of Object.entries(fixtures)) {
     assert.equal(functionDeclaration(sources.ownership, "checkPathStatAndPermissions"), ownership);
     const patcher = new URL("./patch-openclaw-npm-dist.mjs", import.meta.url);
     const run = () => spawnSync(process.execPath, [patcher.pathname], {
-      encoding: "utf8", env: { ...process.env, ...trustedEnv, OPENCLAW_PACKAGE_ROOT: root },
+      encoding: "utf8", env: { ...process.env, OPENCLAW_PACKAGE_ROOT: root },
     });
     const result = run();
     assert.equal(result.status, 0, result.stderr);
     const changed = [...modules].filter(([name, source]) => fs.readFileSync(path.join(dist, name), "utf8") !== source).map(([name]) => name);
-    const targets = ["ownership", "install", "oauth", "oauthStore", "gitShim"].filter((key) => key in compactLayouts[version]);
+    const targets = ["oauth", "oauthStore"].filter((key) => key in compactLayouts[version]);
     assert.deepEqual(changed.sort(), targets.map((key) => compactLayouts[version][key][0]).sort());
     for (const name of sealedWorkers) assert.equal(fs.readFileSync(path.join(dist, name), "utf8"), modules.get(name));
     const patched = new Map([...modules.keys()].map((name) => [name, fs.readFileSync(path.join(dist, name), "utf8")]));

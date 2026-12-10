@@ -36,17 +36,6 @@ function replaceOnce(source, before, after, label) {
 }
 
 export function transformMinifiedNpmSources(sources) {
-  const ownership = replaceOnce(sources.ownership,
-    'e.origin !== "bundled" && e.uid !== null && typeof i.uid === "number"',
-    'e.origin !== "bundled" && e.uid !== null && shouldRejectHardlinkedPluginFiles(e) && typeof i.uid === "number"',
-    "ownership");
-  let install = sources.install;
-  for (const loop of [
-    "for (const e of a.collectInstallCandidates(s, f))",
-    "for (const t of o.collectInstallCandidates(O, A))",
-  ]) {
-    install = replaceOnce(install, loop, `if ((e.env ?? process.env).OPENCLAW_NIX_MODE !== "1") ${loop}`, "candidate loop");
-  }
   let oauth = sources.oauth;
   for (const [before, after, label] of [
     [
@@ -75,7 +64,7 @@ export function transformMinifiedNpmSources(sources) {
       "OAuth leased token resolver",
     ],
   ]) oauth = replaceOnce(oauth, before, after, label);
-  return { ownership, install, oauth };
+  return { oauth };
 }
 
 export function patchMinifiedNpmBundle(modules) {

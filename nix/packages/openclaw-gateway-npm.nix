@@ -4,8 +4,6 @@
   buildNpmPackage,
   nodejs_24,
   makeWrapper,
-  coreutils,
-  gnused,
   sourceInfo,
   bundledAcpx,
 }:
@@ -48,8 +46,6 @@ buildNpmPackage {
 
   env = {
     NODE_BIN = "${nodejs_24}/bin/node";
-    OPENCLAW_COREUTILS_BIN = "${coreutils}/bin";
-    OPENCLAW_GNUSED_BIN = "${gnused}/bin";
     # stdenv unpacks the directory source under its hash-stripped store name;
     # postUnpack runs in the build root before stdenv enters it.
     OPENCLAW_NPM_WRAPPER_DIR = baseNameOf wrapperSrc;

@@ -58,22 +58,15 @@ test("minified contract selects the shared policy rather than sealed workers", (
   assert.throws(() => verifyMinifiedNpmContract(new Map()), /minified policy contract is unsupported/);
 });
 
-test("minified transforms retain ownership, Nix mode and OAuth issuer boundaries", async () => {
+test("minified transforms only OAuth and retain issuer boundaries", async () => {
   const result = transformMinifiedNpmSources(sources());
   const context = vm.createContext({
     process: { env: { OPENCLAW_NIX_MODE: "0" } },
     shouldRejectHardlinkedPluginFiles: (e) => !(e.nix && e.store),
     canReuseStoredTokens: () => true,
   });
-  vm.runInContext(Object.values(result).join("\n"), context);
-  assert.equal(context.check({ origin: "config", uid: 1, nix: true, store: true }, { uid: 2 }), null);
-  assert.equal(context.check({ origin: "config", uid: 1, nix: false, store: true }, { uid: 2 }), "ownership");
-  assert.equal(context.check({ origin: "config", uid: 1, nix: true, store: false }, { uid: 2 }), "ownership");
-  for (const mode of ["0", "1"]) {
-    const e = { env: { OPENCLAW_NIX_MODE: mode } };
-    assert.equal(context.health(e).length, mode === "1" ? 0 : 1);
-    assert.equal(context.repair(e).length, mode === "1" ? 1 : 2);
-  }
+  assert.deepEqual(Object.keys(result), ["oauth"]);
+  vm.runInContext(result.oauth, context);
   for (const issuer of [undefined, null, "", 123, "https://auth.example.test"]) {
     const valid = typeof issuer === "string" && issuer.length > 0;
     const e = { clientInformation: { issuer }, tokens: { issuer, access_token: "synthetic" }, expires: Date.now() + 60000 };

@@ -17,7 +17,6 @@ export function createNixTools({ repoRoot, sourceInfoPath, prepareNpmScriptPath 
       "runtimePluginVersion",
       "applyPublicSurfaceHardlinksPatch",
       "applySkipPluginAutoEnableNixModePatch",
-      "applyNixStorePluginOwnershipPatch",
       "publicSurfaceHardlinksPatch",
       "fsSafeSource",
     ];

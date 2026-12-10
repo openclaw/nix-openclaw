@@ -6,6 +6,8 @@ Older repository history is available in git.
 
 ## Unreleased
 
+- Remove downstream plugin-ownership, missing-plugin candidate, and host Git-installer adapters in favor of upstream OpenClaw fixes (#217366, #217367, #217375). Requires a release containing all three fixes; the current 2026.12.3 pin does not qualify. OAuth issuer binding and audited bundle fingerprints remain unchanged.
+
 - Support OpenClaw 2026.12.6's compact runtime graph with explicitly audited chunk fingerprints, retaining 2026.12.2 and 2026.12.3 support. Apply the OAuth issuer guard to the token helper in its new store-chunk location and exercise the patched issuer checks for every published layout.
 - Support OpenClaw 2026.12.3's compact runtime graph with explicitly audited chunk fingerprints, retaining 2026.12.2 support, sealed workers, Nix ownership checks, and OAuth issuer and refresh-lease guards.
 
