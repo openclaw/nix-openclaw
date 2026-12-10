@@ -33,7 +33,7 @@ worker initialization, and still require a successful authenticated health probe
 CI runs for fork PRs after a maintainer approves the workflow run; the repository
 requires approval for all outside contributors. The platform jobs depend on the
 provenance job. Linux and macOS 27 (`xcode-27`) retain all supported-surface
-checks; fork PRs run the macOS job on `macos-latest`. The historical installed-baseline qualification still verifies Node 22
+checks. The historical installed-baseline qualification still verifies Node 22
 from its pinned historical package; current packaging contracts use Node 24.
 The baseline pins historical commit `393177115c64d5066f174967cb94eb10aadd6a3e`,
 which repairs the replaced July app artifact's checksum without changing the

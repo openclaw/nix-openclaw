@@ -87,8 +87,7 @@ jobs:
     # macOS proves the same supported package/module contracts on Darwin. The
     # launchd step applies the already-built activation package from an explicit
     # out-link so later builds cannot accidentally replace the `result` symlink.
-    # Fork PRs run on the standard GitHub-hosted macOS runner.
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - name: Checkout
