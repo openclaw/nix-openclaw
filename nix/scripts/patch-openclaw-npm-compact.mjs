@@ -24,6 +24,17 @@ export const compactLayouts = {
     oauth: ["mcp-oauth-B_0XTiXc.mjs", "35c0dd5edcaf174c2587176317c7ec244a033a85ee166d62c7d682a131284831"],
     reload: ["control-ui-plugin-assets-BgmPRwav.mjs", "e1e2571a0f783bd7b14dbba5f6243a73b58ffaee499c2542c93ce99bd3945e8b"],
   },
+  "2026.12.8": {
+    ...compactContracts,
+    policy: ["hardlink-policy-CcI8Uah_.mjs", "566cf0e7f6eb7f5b9f79de3d666739efa3a3685edaac5df67f1695961155730b"],
+    cache: ["plugin-cache-files-D9iHb3xu.mjs", "c9e45f15de5a53436bfaf8426ee7dae1d657a6ebda0e43fb4ac0cb8cf20bc764"],
+    ownership: ["discovery-DHo9N8p0.mjs", "7bd8c4970fac320c5fd90422c73cd6ecbaff5a108530f388653b2942c5c4f2c3"],
+    install: ["missing-configured-plugin-install-Haz6i1Fw.mjs", "d1141c586b3a2e63f48ef3b0f785a9b11a3cc670fd2f94a785b85b9b61e74e94"],
+    oauth: ["mcp-oauth-BQq9tB1e.mjs", "dfc39c63de76a6276cc18093b71373e5decf78c3db2b41d6c30d4129b28a066f"],
+    oauthStore: ["mcp-oauth-store-VQd6uI-V.mjs", "08c7d5a295f10770e027035d2169185b17b7808bc049e8ab631b7f5bd2c045b5"],
+    assets: ["control-ui-assets-BQqgGGXL.mjs", "31f511bdc9d04fcb1b0d195bd8aea4c9f967b0e66fd477df572f513ae54b4ab6"],
+    reload: ["control-ui-plugin-assets-C_TqDQKT.mjs", "add1180589c2e570ccbb656966e251afd5e60889816ee987ab39b11d98f5c69d"],
+  },
   "2026.12.6": {
     ...compactContracts,
     policy: ["hardlink-policy-CcI8Uah_.mjs", "566cf0e7f6eb7f5b9f79de3d666739efa3a3685edaac5df67f1695961155730b"],

@@ -60,8 +60,7 @@ for (const [version, fixture] of Object.entries(fixtures)) {
 }
 
 test("compact layouts reject mixed release targets and ambiguous ownership", () => {
-  const store = compactLayouts["2026.12.6"].oauthStore[0];
-  for (const [oldVersion, currentVersion] of [["2026.12.2", "2026.12.3"], ["2026.12.3", "2026.12.6"]]) {
+  for (const [oldVersion, currentVersion] of [["2026.12.2", "2026.12.3"], ["2026.12.3", "2026.12.6"], ["2026.12.6", "2026.12.8"]]) {
     const old = compactLayouts[oldVersion];
     const current = compactLayouts[currentVersion];
     for (const key of ["ownership", "install", "oauth", "reload"]) {
@@ -76,7 +75,8 @@ test("compact layouts reject mixed release targets and ambiguous ownership", () 
       }
     }
     const additiveStore = new Map(Object.entries(fixtures[oldVersion]));
-    additiveStore.set(store, fixtures["2026.12.6"][store]);
+    const store = (current.oauthStore ?? compactLayouts["2026.12.6"].oauthStore)[0];
+    additiveStore.set(store, fixtureFor(store));
     assert.throws(() => verifyCompactNpmContract(additiveStore), /mixed release chunk/);
   }
   assert.throws(() => verifyCompactNpmContract(new Map(Object.entries({ ...fixtures["2026.12.2"], ...fixtures["2026.12.3"] }))), /ambiguous/);
