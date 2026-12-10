@@ -45,7 +45,6 @@ let
     "runtimePluginVersion"
     "applyPublicSurfaceHardlinksPatch"
     "applySkipPluginAutoEnableNixModePatch"
-    "applyNixStorePluginOwnershipPatch"
     "publicSurfaceHardlinksPatch"
     "fsSafeSource"
   ];
@@ -149,14 +148,6 @@ let
         "${../patches/skip-plugin-auto-enable-persist-in-nix-mode.patch}"
       else
         "";
-    PATCH_NIX_STORE_PLUGIN_OWNERSHIP =
-      if sourceInfo.applyNixStorePluginOwnershipPatch or false then
-        "${../patches/allow-nix-store-plugin-ownership.patch}"
-      else
-        "";
-    PATCH_NIX_STORE_PLUGIN_OWNERSHIP_DIRECT = "${
-      ../patches/allow-nix-store-plugin-ownership-direct.patch
-    }";
     PATCH_NIX_STORE_PLUGIN_CONTROL_UI = "${../patches/allow-nix-store-plugin-control-ui.patch}";
     PATCH_SOURCE_OWNERSHIP_SCRIPT = "${../scripts/patch-openclaw-source-ownership.mjs}";
     OPENCLAW_RUNTIME_LAYOUT_SH = "${../scripts/openclaw-stage-runtime.sh}";

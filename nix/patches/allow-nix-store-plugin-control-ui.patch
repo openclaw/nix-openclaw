@@ -4,7 +4,7 @@
  import path from "node:path";
  import { root } from "../infra/fs-safe.js";
  import { walkRootDirectory } from "../infra/root-walk.js";
-+import { isTrustedNixStorePluginRoot } from "./hardlink-policy.js";
++import { shouldRejectHardlinkedPluginFiles } from "./hardlink-policy.js";
  import type { PluginManifestControlUi } from "./manifest-types.js";
  
  export const CONTROL_UI_PLUGIN_MAX_ASSET_BYTES = 4 * 1024 * 1024;
@@ -13,7 +13,7 @@
  ) {
    const pluginRoot = await root(rootDir, {
 -    hardlinks: "reject",
-+    hardlinks: isTrustedNixStorePluginRoot({ rootDir }) ? "allow" : "reject",
++    hardlinks: shouldRejectHardlinkedPluginFiles({ origin: "config", rootDir }) ? "reject" : "allow",
      symlinks: "reject",
      maxBytes: CONTROL_UI_PLUGIN_MAX_ASSET_BYTES,
    });
@@ -23,7 +23,7 @@
    readPluginControlUiAssets,
    type PluginControlUiAsset,
  } from "../plugins/control-ui-assets.js";
-+import { isTrustedNixStorePluginRoot } from "../plugins/hardlink-policy.js";
++import { shouldRejectHardlinkedPluginFiles } from "../plugins/hardlink-policy.js";
  import { loadPluginManifest, type PluginManifestControlUi } from "../plugins/manifest.js";
  import { createPluginCache, withPluginCache } from "../plugins/plugin-cache.js";
  import { capturePluginLifecycleAuthority } from "../plugins/registry-lifecycle.js";
@@ -34,7 +34,7 @@
 -          loadPluginManifest(record.rootDir!, true, record.rootDir),
 +          loadPluginManifest(
 +            record.rootDir!,
-+            !isTrustedNixStorePluginRoot({ rootDir: record.rootDir! }),
++            shouldRejectHardlinkedPluginFiles({ origin: "config", rootDir: record.rootDir! }),
 +            record.rootDir,
 +          ),
          );

@@ -5,7 +5,6 @@
   pnpmMajor = "12";
   applyPublicSurfaceHardlinksPatch = false;
   applySkipPluginAutoEnableNixModePatch = false;
-  applyNixStorePluginOwnershipPatch = true;
   releaseTag = "v2026.12.3";
   releaseVersion = "2026.12.3";
   runtimePluginVersion = "2026.12.3";

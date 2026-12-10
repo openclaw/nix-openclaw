@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { patchAgentGitInstaller } from "./patch-openclaw-agent-git.mjs";
 
 // Audited npm shared graphs. The separately sealed workers are not
 // importable runtime chunks and must never receive these substitutions.
@@ -75,18 +74,7 @@ function replaceOnce(source, before, after, label) {
   return source.replace(before, after);
 }
 
-export function transformCompactNpmSources(sources, env = process.env) {
-  const ownership = replaceOnce(sources.ownership,
-    'e.origin!==`bundled`&&e.uid!==null&&typeof i.uid===`number`',
-    'e.origin!==`bundled`&&e.uid!==null&&shouldRejectHardlinkedPluginFiles(e)&&typeof i.uid===`number`',
-    "ownership");
-  let install = sources.install;
-  for (const loop of [
-    "for(const e of a.collectInstallCandidates(s,f))",
-    "for(const t of o.collectInstallCandidates(O,A))",
-  ]) {
-    install = replaceOnce(install, loop, `if((e.env??process.env).OPENCLAW_NIX_MODE!=="1")${loop}`, "candidate loop");
-  }
+export function transformCompactNpmSources(sources) {
   const helper = sources.oauthStore === undefined ? "oauth" : "oauthStore";
   const oauthSources = { oauth: sources.oauth, [helper]: sources[helper] };
   for (const [key, before, after, label] of [
@@ -96,8 +84,7 @@ export function transformCompactNpmSources(sources, env = process.env) {
     ["oauth", "const c=!o?.access_token||s;", 'const c=!o?.access_token||typeof o.issuer!=="string"||!o.issuer||s;', "OAuth authorization challenge"],
     ["oauth", "if(!o?.access_token){", 'if(!o?.access_token||typeof o.issuer!=="string"||!o.issuer){', "OAuth leased token resolver"],
   ]) oauthSources[key] = replaceOnce(oauthSources[key], before, after, label);
-  const gitShim = patchAgentGitInstaller(sources.gitShim, env);
-  return { ownership, install, ...oauthSources, gitShim };
+  return oauthSources;
 }
 
 export function patchCompactNpmBundle(modules) {
