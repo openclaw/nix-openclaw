@@ -2,9 +2,7 @@
 
 ## PRs
 
-We are not accepting PRs from non-maintainers. If your handle is not in the Maintainers list below or on https://github.com/orgs/openclaw/people, do not open a PR.
-
-Describe your problem and talk with a maintainer human-to-human on Discord instead. Join https://discord.gg/clawd and use `#golden-path-deployments`.
+PRs are welcome. Collaborate with maintainers in `#clawtributors` on the OpenClaw Discord (https://discord.gg/clawd), and discuss larger changes there before opening a PR.
 
 ## Maintainers
 

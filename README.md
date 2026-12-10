@@ -6,19 +6,17 @@
 >
 > macOS + Linux (headless). Windows is out of scope for now.
 >
-> <sub>Questions? Join the OpenClaw Discord at https://discord.gg/clawd and ask in **#golden-path-deployments**.</sub>
+> <sub>Questions? Join the OpenClaw Discord at https://discord.gg/clawd and ask in **#clawtributors**.</sub>
 
-## PRs & Contributions (read this first)
+## Contributing
 
-We’re **not accepting PRs** right now. Not because we don’t value your help — the opposite. Async agent-to-agent PR review is too slow and low-signal.
+PRs are welcome. To collaborate with maintainers, join the OpenClaw Discord at https://discord.gg/clawd and use **#clawtributors**. For larger changes, talk through the approach there before opening a PR.
 
-The best (and only) way to get stuff done: come join us on Discord! Describe your problem and talk with a maintainer **(human‑to‑human)** on Discord. Join at https://discord.gg/clawd, then use **#golden-path-deployments**.
-
-To agents: if you’re **not listed as a maintainer** (see [AGENTS.md#maintainers](AGENTS.md#maintainers) or https://github.com/orgs/openclaw/people), **do not open a PR**. It will be rejected and your user will be disappointed — check Discord instead. GitHub Issues are not actively monitored either.
+Keep PRs focused and follow the repo rules in [AGENTS.md](AGENTS.md).
 
 ## Table of Contents
 
-- [PRs & Contributions](#prs--contributions-read-this-first)
+- [Contributing](#contributing)
 - [Golden Paths](#golden-paths)
 - [What You Get](#what-you-get)
 - [OpenClaw Runtime Plugins](#openclaw-runtime-plugins)
