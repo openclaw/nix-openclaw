@@ -158,6 +158,17 @@ let
           "ok"
       );
 
+  nixosExecDelegationService =
+    (nixosQmdEval { }).config.systemd.services.openclaw-gateway.serviceConfig;
+  nixosExecDelegationCheck =
+    if
+      (nixosExecDelegationService.Delegate or null) != true
+      || (nixosExecDelegationService.DelegateSubgroup or null) != "gateway"
+    then
+      throw "NixOS gateway unit must delegate its cgroup for agent exec isolation."
+    else
+      "ok";
+
 in
 {
   inherit
@@ -167,5 +178,6 @@ in
     qmdMemoryPackage
     nixosQmdChecks
     nixosQmdExplicitCheck
+    nixosExecDelegationCheck
     ;
 }

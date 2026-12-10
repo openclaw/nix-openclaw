@@ -220,6 +220,10 @@ in
         Restart = cfg.restart;
         RestartSec = cfg.restartSec;
 
+        # OpenClaw runs agent exec commands in their own cgroups (systemd 254+).
+        Delegate = true;
+        DelegateSubgroup = "gateway";
+
         StandardOutput = "append:${cfg.logPath}";
         StandardError = "append:${cfg.logPath}";
       };
