@@ -2,9 +2,9 @@
 
 These are unmodified UTF-8 chunks from the public npm tarballs
 `https://registry.npmjs.org/openclaw/-/openclaw-<version>.tgz` (`package/dist/`)
-for 2026.12.2, 2026.12.3 and 2026.12.6. `shared.json` contains the policy, paths,
+for 2026.12.2, 2026.12.3, 2026.12.6 and 2026.12.8. `shared.json` contains the policy, paths,
 cache, Control UI asset, and Git installer chunks shared by 2026.12.2 and
-2026.12.3; 2026.12.6 reuses only its paths and Git installer chunks. Each version
+2026.12.3; 2026.12.6 and 2026.12.8 reuse only its paths and Git installer chunks. Each version
 file contains its remaining audited chunks. Full sources exercise the production
 SHA-256 gate before any patch.
 
@@ -24,6 +24,13 @@ candidate loops. OAuth moved `isStoredMcpOAuthAccessTokenUsable` into
 `mcp-oauth-store-C1GntPzl.mjs`, where status projection and the login fast path
 also use it, so the read-only issuer guard is applied there. The Control UI
 asset chunks add navigation icons only.
+
+In 2026.12.8 the discovery permission function, install candidate loops and OAuth
+guard sites remain compatible with the existing transformations. The policy,
+cache, paths, Control UI reader and Git installer chunks are byte-identical to
+2026.12.6. The install, OAuth and Control UI reload entry facades re-export their
+shared implementations; the audited layout selects those implementation chunks,
+not the facades. The OAuth store remains a separate audited guard target.
 
 The separately sealed `managed-handoff-runtime.mjs` and
 `package-update-activation-recovery.mjs` also changed upstream. Neither is an
