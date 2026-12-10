@@ -65,8 +65,8 @@ for (const issuer of [hostileIssuer, realIssuer]) {
 }
 
 // Exercise the installed provider's storage boundary without opening user state.
-const sources = runtimeModules(root).map(({ source }) => source)
-  .filter((source) => source.includes("function createMcpOAuthClientProvider("));
+const modules = runtimeModules(root).map(({ source }) => source);
+const sources = modules.filter((source) => source.includes("function createMcpOAuthClientProvider("));
 assert.equal(sources.length, 1, "expected one installed MCP OAuth provider");
 const body = functionDeclaration(sources[0], "createMcpOAuthClientProvider");
 assert.ok(body, "unsupported installed MCP OAuth provider");
@@ -104,6 +104,8 @@ assert.equal(store.tokens.issuer, realIssuer);
 
 // Exercise the packaged resolver too: provider-only tests miss early returns.
 if (sources[0].includes("readMcpOAuthStoreReadOnly(")) {
+  const helpers = modules.filter((source) => source.includes("function isStoredMcpOAuthAccessTokenUsable("));
+  assert.equal(helpers.length, 1, "expected one installed MCP OAuth token helper");
   const extract = (name) => {
     return functionDeclaration(sources[0], name);
   };
@@ -117,7 +119,8 @@ if (sources[0].includes("readMcpOAuthStoreReadOnly(")) {
     readMcpOAuthStore: async () => store,
     withMcpOAuthLease: async (_key, run) => run({ assertOwned: async () => {} }, { admission: {} }),
   });
-  vm.runInContext(extract("isStoredMcpOAuthAccessTokenUsable"), resolverContext);
+  if (helpers[0].includes("function usableUntil(")) vm.runInContext(functionDeclaration(helpers[0], "usableUntil"), resolverContext);
+  vm.runInContext(functionDeclaration(helpers[0], "isStoredMcpOAuthAccessTokenUsable"), resolverContext);
   vm.runInContext(extract("resolveMcpOAuthAccessToken"), resolverContext);
   for (const issuer of [undefined, null, "", 123, realIssuer]) {
     store = { tokens: { access_token: "test", issuer }, tokenExpiresAt: Date.now() + 600000 };

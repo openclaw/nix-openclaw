@@ -6,6 +6,7 @@ Older repository history is available in git.
 
 ## Unreleased
 
+- Support OpenClaw 2026.12.6's compact runtime graph with explicitly audited chunk fingerprints, retaining 2026.12.2 and 2026.12.3 support. Apply the OAuth issuer guard to the token helper in its new store-chunk location and exercise the patched issuer checks for every published layout.
 - Support OpenClaw 2026.12.3's compact runtime graph with explicitly audited chunk fingerprints, retaining 2026.12.2 support, sealed workers, Nix ownership checks, and OAuth issuer and refresh-lease guards.
 
 - Restore security lock contracts after the OpenClaw 2026.12.2 pin: require its fs-safe archive backend when tar is absent, retain patched tar checks for legacy and transitive dependencies, and enforce WebSocket and minimatch floors at their resolved locations.
