@@ -18,11 +18,7 @@ concurrency:
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
-    if: >-
-      ${{
-        github.repository == 'openclaw/nix-openclaw' &&
-        (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-      }}
+    if: ${{ github.repository == 'openclaw/nix-openclaw' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
