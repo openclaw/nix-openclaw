@@ -7,7 +7,14 @@ import { nixString, toNix } from "./output.mjs";
 export function createNixTools({ repoRoot, sourceInfoPath, prepareNpmScriptPath }) {
   let prefetchNpmDepsBin = null;
 
-  function resolveOpenClawSourcePath() {
+  function resolveOpenClawSourcePath(prefetchedPath, expectedHash) {
+    if (prefetchedPath) {
+      const actualHash = run("nix", ["hash", "path", prefetchedPath]).trim();
+      if (actualHash !== expectedHash) {
+        throw new Error("Prefetched OpenClaw source hash does not match the pinned source hash");
+      }
+      return prefetchedPath;
+    }
     const strippedAttrs = [
       "pnpmDepsHash",
       "gatewayNpmDepsHash",

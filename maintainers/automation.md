@@ -72,6 +72,11 @@ compares regenerated artifacts without creating or changing the generated direct
 Use no argument to write updates. Unknown or repeated flags fail before Nix
 runs; `--help` prints usage without fetching artifacts.
 
+During pin updates, the generator reuses the updater's prefetched source only
+after independently hashing its NAR and matching the pinned source hash. A
+mismatch aborts before reading the catalog; standalone generation still realizes
+the pinned source through Nix.
+
 Catalog rows use four independent materializer processes by default. Each owns
 its temporary packages and runs the same integrity, compatibility, dependency
 evidence, and Nix installation probes. The parent sorts results and writes locks,

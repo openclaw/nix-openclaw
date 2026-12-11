@@ -42,7 +42,9 @@ const runtimePluginVersion = readSourceField("runtimePluginVersion");
 const releaseTag = readSourceField("releaseTag");
 const pinnedRev = readSourceField("rev");
 const pinnedHash = readSourceField("hash");
-const openclawSourcePath = resolveOpenClawSourcePath();
+const openclawSourcePath = resolveOpenClawSourcePath(
+  process.env.OPENCLAW_RUNTIME_PLUGIN_SOURCE_PATH, pinnedHash,
+);
 const taggedPackageVersion = JSON.parse(
   fs.readFileSync(path.join(openclawSourcePath, "package.json"), "utf8"),
 ).version;
