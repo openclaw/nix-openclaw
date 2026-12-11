@@ -1,4 +1,4 @@
-# Generated from upstream OpenClaw schema at rev c690870c055d6fa0c7b421b5e95ed207b2f79704. DO NOT EDIT.
+# Generated from upstream OpenClaw schema at rev d62c5728597f6dd708ac856b25befb3f62b1fca1. DO NOT EDIT.
 # Generator: nix/scripts/generate-config-options.ts
 { lib }:
 let
@@ -1284,6 +1284,10 @@ in
           };
           multimodal = lib.mkOption {
             type = t.nullOr (t.submodule { options = {
+            allowPartial = lib.mkOption {
+              type = t.nullOr (t.bool);
+              default = null;
+            };
             enabled = lib.mkOption {
               type = t.nullOr (t.bool);
               default = null;
@@ -1804,6 +1808,10 @@ in
           default = null;
         };
       }; });
+        default = null;
+      };
+      sharedUserDir = lib.mkOption {
+        type = t.nullOr (t.str);
         default = null;
       };
       skills = lib.mkOption {
@@ -4448,6 +4456,22 @@ in
         };
         sessions = lib.mkOption {
           type = t.submodule { options = {
+          invitedAlsoAllow = lib.mkOption {
+            type = t.nullOr (t.anything);
+            default = null;
+          };
+          invitedPermission = lib.mkOption {
+            type = t.nullOr (t.enum [ "read-only" "guarded" "workspace" "full" ]);
+            default = null;
+          };
+          invitedTools = lib.mkOption {
+            type = t.nullOr (t.anything);
+            default = null;
+          };
+          maxInvitedAccess = lib.mkOption {
+            type = t.nullOr (t.enum [ "read" "suggest" "send" ]);
+            default = null;
+          };
           others = lib.mkOption {
             type = t.enum [ "none" "invited" "view" "suggest" "write" ];
           };
@@ -5096,6 +5120,10 @@ in
       };
       multimodal = lib.mkOption {
         type = t.nullOr (t.submodule { options = {
+        allowPartial = lib.mkOption {
+          type = t.nullOr (t.bool);
+          default = null;
+        };
         enabled = lib.mkOption {
           type = t.nullOr (t.bool);
           default = null;
@@ -5522,6 +5550,14 @@ in
             type = t.nullOr (t.enum [ "anthropic" ]);
             default = null;
           };
+          cacheControlSharedSystem = lib.mkOption {
+            type = t.nullOr (t.bool);
+            default = null;
+          };
+          cacheControlSystemOnly = lib.mkOption {
+            type = t.nullOr (t.bool);
+            default = null;
+          };
           cachesInstructions = lib.mkOption {
             type = t.nullOr (t.bool);
             default = null;
@@ -5532,6 +5568,10 @@ in
           };
           defaultThinkingLevel = lib.mkOption {
             type = t.nullOr (t.str);
+            default = null;
+          };
+          emitsDsmlToolCalls = lib.mkOption {
+            type = t.nullOr (t.bool);
             default = null;
           };
           maxTokensField = lib.mkOption {
@@ -5667,6 +5707,10 @@ in
             type = t.nullOr (t.bool);
             default = null;
           };
+          requiresNonEmptyUserOrAssistantMessage = lib.mkOption {
+            type = t.nullOr (t.bool);
+            default = null;
+          };
           requiresOpenAiAnthropicToolPayload = lib.mkOption {
             type = t.nullOr (t.bool);
             default = null;
@@ -5685,6 +5729,14 @@ in
           };
           requiresToolResultName = lib.mkOption {
             type = t.nullOr (t.bool);
+            default = null;
+          };
+          requiresTypedUnionBranches = lib.mkOption {
+            type = t.nullOr (t.bool);
+            default = null;
+          };
+          seedField = lib.mkOption {
+            type = t.nullOr (t.oneOf [ (t.enum [ "seed" ]) (t.enum [ "random_seed" ]) ]);
             default = null;
           };
           sendSessionAffinityHeaders = lib.mkOption {
@@ -6473,7 +6525,7 @@ in
         default = null;
       };
       isolation = lib.mkOption {
-        type = t.nullOr (t.enum [ "none" "container" ]);
+        type = t.nullOr (t.enum [ "none" "container" "filesystem" ]);
         default = null;
       };
     }; });
@@ -7385,6 +7437,15 @@ in
     };
     speechLocale = lib.mkOption {
       type = t.nullOr (t.str);
+      default = null;
+    };
+    transcription = lib.mkOption {
+      type = t.nullOr (t.submodule { options = {
+      provider = lib.mkOption {
+        type = t.nullOr (t.str);
+        default = null;
+      };
+    }; });
       default = null;
     };
   }; });
