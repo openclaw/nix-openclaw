@@ -1,7 +1,10 @@
-import { parentPort, workerData } from "node:worker_threads";
+import { once } from "node:events";
+
 import { createNpmPackageLockMaterializer } from "../openclaw-runtime-plugin-package-locks.mjs";
 import { createLockBuilder } from "./builder.mjs";
 import { createNixTools } from "./nix.mjs";
+
+const [workerData] = await once(process, "message");
 
 const {
   rows, repoRoot, sourceInfoPath, prepareNpmScriptPath,
@@ -23,4 +26,4 @@ const results = [];
 for (const row of rows) {
   results.push(await processRow(row, releaseVersion, runtimePluginVersion));
 }
-parentPort.postMessage({ results, generatedFiles: [...packageLocks.generatedFiles] });
+process.send({ results, generatedFiles: [...packageLocks.generatedFiles] }, () => process.disconnect());

@@ -1,38 +1,51 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 import { lockJobs, materializeRows } from "./runtime-plugin-locks/workers.mjs";
 
-const workerUrl = new URL(`data:text/javascript,${encodeURIComponent(`
-import { parentPort, workerData } from "node:worker_threads";
-const { rows, counters } = workerData;
-if (rows.includes("fail")) throw new Error("fixture failure");
-if (rows.includes("exit")) process.exit(0);
-if (rows.includes("hang")) {
-  setInterval(() => {}, 1000);
+function fixture(t, jobs = 4) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "lock-workers-"));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const file = path.join(directory, "worker.mjs");
+  fs.writeFileSync(file, `
+import { once } from "node:events";
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+const [{ rows, directory, barrierSize }] = await once(process, "message");
+async function waitFor(name) {
+  const watcher = fs.watch(directory);
+  try {
+    while (!fs.existsSync(path.join(directory, name))) await once(watcher, "change");
+  } finally { watcher.close(); }
+}
+if (rows.includes("fail") || rows.includes("exit")) {
+  await waitFor("probe-pid");
+  process.exit(rows.includes("fail") ? 1 : 0);
+}
+if (rows.includes("block")) {
+  spawnSync(process.execPath, ["-e", \`
+    require("node:fs").writeFileSync(process.argv[1], String(process.pid));
+    setInterval(() => {}, 1000);
+  \`, path.join(directory, "probe-pid")]);
 } else {
-  const counts = new Int32Array(counters);
-  const active = Atomics.add(counts, 0, 1) + 1;
-  Atomics.max ??= (array, index, value) => {
-    let old = Atomics.load(array, index);
-    while (old < value) {
-      const observed = Atomics.compareExchange(array, index, old, value);
-      if (observed === old) break;
-      old = observed;
-    }
-  };
-  Atomics.max(counts, 1, active);
-  Atomics.wait(counts, 2, 0, 50);
-  Atomics.sub(counts, 0, 1);
-  parentPort.postMessage({
+  fs.writeFileSync(path.join(directory, "active-" + process.pid), "");
+  // A barrier proves actual overlap without timing-based concurrency assertions.
+  fs.writeFileSync(path.join(directory, "started-" + rows[0]), "");
+  await Promise.all(Array.from({ length: barrierSize }, (_, id) => waitFor("started-" + id)));
+  process.send({
     results: rows.map(id => ({ lock: { id }, supported: { id } })),
     generatedFiles: rows.map(id => [id + ".package-lock.json", JSON.stringify({ id })]),
-  });
+  }, () => process.disconnect());
 }
-`)}`);
+`);
+  return { jobs, workerUrl: pathToFileURL(file), workerData: { directory, barrierSize: jobs } };
+}
 
-function options(jobs) {
-  return { jobs, workerUrl, workerData: { counters: new SharedArrayBuffer(12) } };
-}
 function canonical(batches) {
   return {
     results: batches.flatMap(batch => batch.results).sort((a, b) => a.lock.id - b.lock.id),
@@ -40,24 +53,31 @@ function canonical(batches) {
   };
 }
 
-test("parallel and serial materializers produce identical rows and sidecar bytes", async () => {
+test("parallel and serial materializers produce identical rows and sidecar bytes", { timeout: 5000 }, async (t) => {
   const rows = Array.from({ length: 17 }, (_, index) => index);
-  const parallel = options(4);
+  const parallel = fixture(t);
   assert.deepEqual(canonical(await materializeRows(rows, parallel)),
-    canonical(await materializeRows(rows, options(1))));
-  const counts = new Int32Array(parallel.workerData.counters);
-  assert.equal(counts[0], 0);
-  assert.ok(counts[1] > 1 && counts[1] <= 4);
+    canonical(await materializeRows(rows, fixture(t, 1))));
+  assert.equal(fs.readdirSync(parallel.workerData.directory).filter(name => name.startsWith("active-")).length, 4);
 });
 
-test("empty and short catalogs do not create unnecessary workers", async () => {
-  assert.deepEqual(await materializeRows([], options(4)), []);
-  assert.equal((await materializeRows([1, 2], options(4))).length, 2);
+test("empty and short catalogs create at most one worker per row", async (t) => {
+  assert.deepEqual(await materializeRows([], fixture(t)), []);
+  const options = fixture(t);
+  options.workerData.barrierSize = 2;
+  assert.equal((await materializeRows([0, 1], options)).length, 2);
 });
 
 for (const row of ["fail", "exit"]) {
-  test(`worker ${row} aborts and terminates unfinished siblings`, { timeout: 5000 }, async () => {
-    await assert.rejects(materializeRows([row, "hang"], options(2)), /fixture failure|without a complete result/);
+  test(`worker ${row} cancels a real synchronous subprocess in its sibling`, { timeout: 5000 }, async (t) => {
+    const options = fixture(t, 2);
+    await assert.rejects(materializeRows([row, "block"], options), /without a complete result/);
+    const pid = Number(fs.readFileSync(path.join(options.workerData.directory, "probe-pid"), "utf8"));
+    const state = (() => {
+      try { return execFileSync("ps", ["-p", String(pid), "-o", "stat="], { encoding: "utf8" }).trim(); }
+      catch (error) { if (error.status === 1) return ""; throw error; }
+    })();
+    assert.ok(state === "" || state.startsWith("Z"), `probe ${pid} still running: ${state}`);
   });
 }
 

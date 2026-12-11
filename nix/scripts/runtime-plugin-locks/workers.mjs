@@ -1,4 +1,5 @@
-import { Worker } from "node:worker_threads";
+import { fork } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 /** Parse the bounded number of independent catalog materializers. */
 export function lockJobs(value = "4") {
@@ -23,22 +24,39 @@ export async function materializeRows(rows, {
     const shards = Array.from({ length: Math.min(jobs, rows.length) }, () => []);
     rows.forEach((row, index) => shards[index % shards.length].push(row));
     return await Promise.all(shards.map((shard) => new Promise((resolve, reject) => {
-      const worker = new Worker(workerUrl, { workerData: { ...workerData, rows: shard } });
+      // Linux/Darwin workers lead separate process groups so a failed sibling
+      // can cancel synchronous Nix/prefetch subprocesses as well as their owner.
+      const child = fork(fileURLToPath(workerUrl), [], {
+        detached: true,
+        stdio: ["ignore", "inherit", "inherit", "ipc"],
+      });
+      const worker = { child, exited: false };
       workers.push(worker);
       let result;
-      worker.once("message", (message) => { result = message; });
-      worker.once("error", reject);
+      worker.closed = new Promise((done) => child.once("close", done));
+      child.once("message", (message) => { result = message; });
+      child.once("error", reject);
       // Await clean exit, not just a message: late worker failures are fatal too.
-      worker.once("exit", (code) => {
+      child.once("exit", (code, signal) => {
+        worker.exited = true;
         if (code !== 0 || result === undefined) {
-          reject(new Error(`Plugin lock worker exited ${code} without a complete result`));
+          reject(new Error(`Plugin lock worker exited ${code ?? signal} without a complete result`));
         } else {
           resolve(result);
         }
       });
+      child.send({ ...workerData, rows: shard });
     })));
   } finally {
-    // No worker may continue probing after another worker fails or we return.
-    await Promise.all(workers.map((worker) => worker.terminate()));
+    for (const worker of workers) {
+      if (!worker.exited && worker.child.pid) {
+        try {
+          process.kill(-worker.child.pid, "SIGKILL");
+        } catch (error) {
+          if (error.code !== "ESRCH") throw error;
+        }
+      }
+    }
+    await Promise.all(workers.map((worker) => worker.closed));
   }
 }
