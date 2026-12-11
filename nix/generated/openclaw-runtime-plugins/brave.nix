@@ -13,15 +13,15 @@
   minHostVersion = ">=2026.4.10";
   expectedIntegrity = "";
   packageName = "@openclaw/brave-plugin";
-  version = "2026.12.3";
-  tarballUrl = "https://registry.npmjs.org/@openclaw/brave-plugin/-/brave-plugin-2026.12.3.tgz";
-  npmIntegrity = "sha512-BjhUtVIEHTOGsb+1S4r1ze3HHx58klZHtsYxpzyMm6IXupMoJIviJvUPyCKZgwSTJH3or4bOmC2RMBp+uw5bsQ==";
-  npmShasum = "a16033222c79717591dff2ec8d7614cd72651965";
-  nixHash = "sha256-k0sidoWdzT9e+k05Kh+ywQCFRaQgJgo2GCrSrPyiWQc=";
+  version = "2026.12.8";
+  tarballUrl = "https://registry.npmjs.org/@openclaw/brave-plugin/-/brave-plugin-2026.12.8.tgz";
+  npmIntegrity = "sha512-umDbEPz9V6spYm338INmuXZvPtih3W45RqMQfS5zt9T9BXTTe+VvKk7asogljzdRsjEMLVWSxTXOuS6sKL3IDw==";
+  npmShasum = "8545a3bb1f824b4460743a42c4d8947d4436ec39";
+  nixHash = "sha256-jOM5nJwID7AfGdS0jlq/LxcQ2oFTIaEv9o/wW1RCA2o=";
   dependencyMode = "none";
   manifestId = "brave";
-  openclawCompat = ">=2026.12.3";
-  peerOpenClaw = ">=2026.12.3";
+  openclawCompat = ">=2026.12.8";
+  peerOpenClaw = ">=2026.12.8";
   runtimeExtensions = [
     "./dist/index.js"
   ];
