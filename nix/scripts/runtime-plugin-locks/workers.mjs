@@ -19,6 +19,24 @@ export async function materializeRows(rows, {
     throw new Error("Materialization requires 1 to 8 workers");
   }
   const workers = [];
+  const stopWorkers = () => {
+    for (const worker of workers) {
+      if (worker.child.pid && (!worker.exited || worker.failed)) {
+        try {
+          process.kill(-worker.child.pid, "SIGKILL");
+        } catch (error) {
+          if (error.code !== "ESRCH") throw error;
+        }
+      }
+    }
+  };
+  const signals = ["SIGINT", "SIGTERM"];
+  const handlers = signals.map((signal) => () => {
+    stopWorkers();
+    signals.forEach((name, index) => process.off(name, handlers[index]));
+    process.kill(process.pid, signal);
+  });
+  signals.forEach((signal, index) => process.once(signal, handlers[index]));
   try {
     // Round-robin shards distribute expensive dependency probes across workers.
     const shards = Array.from({ length: Math.min(jobs, rows.length) }, () => []);
@@ -49,15 +67,8 @@ export async function materializeRows(rows, {
       child.send({ ...workerData, rows: shard });
     })));
   } finally {
-    for (const worker of workers) {
-      if (worker.child.pid && (!worker.exited || worker.failed)) {
-        try {
-          process.kill(-worker.child.pid, "SIGKILL");
-        } catch (error) {
-          if (error.code !== "ESRCH") throw error;
-        }
-      }
-    }
+    signals.forEach((signal, index) => process.off(signal, handlers[index]));
+    stopWorkers();
     await Promise.all(workers.map((worker) => worker.closed));
   }
 }

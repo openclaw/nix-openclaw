@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -99,3 +100,31 @@ test("a killed worker's surviving probe group is cancelled", { timeout: 5000 }, 
   catch (error) { if (error.status !== 1) throw error; }
   assert.ok(state === "" || state.startsWith("Z"), `orphan probe ${pid} still running: ${state}`);
 });
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  test(`parent ${signal} cancels detached worker probes`, { timeout: 5000 }, async (t) => {
+    const options = fixture(t, 1);
+    const file = path.join(options.workerData.directory, "parent.mjs");
+    fs.writeFileSync(file, `
+      import { materializeRows } from ${JSON.stringify(new URL("./runtime-plugin-locks/workers.mjs", import.meta.url).href)};
+      await materializeRows(["block"], {
+        jobs: 1, workerData: ${JSON.stringify(options.workerData)},
+        workerUrl: new URL(${JSON.stringify(options.workerUrl.href)}),
+      });
+    `);
+    const parent = spawn(process.execPath, [file], { stdio: "ignore" });
+    t.after(() => { if (parent.exitCode === null && parent.signalCode === null) parent.kill("SIGTERM"); });
+    const closed = once(parent, "exit");
+    const marker = path.join(options.workerData.directory, "probe-pid");
+    const watcher = fs.watch(options.workerData.directory);
+    try { while (!fs.existsSync(marker)) await once(watcher, "change"); }
+    finally { watcher.close(); }
+    const pid = Number(fs.readFileSync(marker, "utf8"));
+    parent.kill(signal);
+    assert.equal((await closed)[1], signal);
+    let state = "";
+    try { state = execFileSync("ps", ["-p", String(pid), "-o", "stat="], { encoding: "utf8" }).trim(); }
+    catch (error) { if (error.status !== 1) throw error; }
+    assert.ok(state === "" || state.startsWith("Z"), `cancelled probe ${pid} still running: ${state}`);
+  });
+}
