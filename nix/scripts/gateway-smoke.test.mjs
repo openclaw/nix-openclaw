@@ -6,6 +6,50 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
+test("gateway smoke waits for a respawned child's shutdown before removing state", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "gateway-shutdown-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(root, "bin"));
+  fs.mkdirSync(path.join(root, "tmp"));
+  fs.writeFileSync(path.join(root, "package.json"), '{"type":"module"}');
+  const executable = path.join(root, "bin/openclaw");
+  const childScript = path.join(root, "child.mjs");
+  fs.writeFileSync(childScript, `
+import fs from "node:fs";
+import path from "node:path";
+process.on("SIGTERM", () => {
+  setTimeout(() => {
+    fs.mkdirSync(process.env.OPENCLAW_STATE_DIR, { recursive: true });
+    fs.writeFileSync(path.join(process.env.OPENCLAW_STATE_DIR, "shutdown"), "done");
+    process.exit(0);
+  }, 200);
+});
+process.send("ready");
+setInterval(() => {}, 1000);
+`);
+  fs.writeFileSync(executable, `#!${process.execPath}
+import fs from "node:fs";
+import path from "node:path";
+import { fork } from "node:child_process";
+if (process.argv.includes("--version")) console.log("synthetic gateway");
+else if (process.argv.includes("run")) {
+  const child = fork(${JSON.stringify(childScript)}, [], { stdio: ["ignore", "inherit", "inherit", "ipc"] });
+  child.once("message", () => fs.writeFileSync(path.join(process.env.OPENCLAW_STATE_DIR, "ready"), "ready"));
+  process.on("SIGTERM", () => { child.kill("SIGTERM"); process.exit(0); });
+} else {
+  console.log(JSON.stringify({ ok: fs.existsSync(path.join(process.env.OPENCLAW_STATE_DIR, "ready")) }));
+}
+`, { mode: 0o755 });
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL("./gateway-smoke.mjs", import.meta.url))], {
+    env: { ...process.env, OPENCLAW_GATEWAY: root, TMPDIR: path.join(root, "tmp") },
+    encoding: "utf8",
+    timeout: 10000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /openclaw gateway smoke: ok/);
+  assert.deepEqual(fs.readdirSync(path.join(root, "tmp")), [], "shutdown must not recreate deleted smoke state");
+});
+
 for (const plugins of [{}, { loaded: ["another-plugin"] }]) {
   test(`gateway smoke waits for the configured plugin after early health: ${JSON.stringify(plugins)}`, (t) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "gateway-readiness-"));

@@ -46,18 +46,20 @@ function sleep(ms) {
 }
 
 async function stopProcess(child) {
-  if (child.exitCode !== null || child.signalCode !== null) {
+  if (child.stdout.closed && child.stderr.closed) {
     return;
   }
+  // Respawned gateways can keep these streams open after the launcher exits.
+  const closed = once(child, "close");
   child.kill("SIGTERM");
   const stopped = await Promise.race([
-    once(child, "exit").then(() => true),
+    closed.then(() => true),
     sleep(3000).then(() => false),
   ]);
   if (!stopped) {
     child.kill("SIGKILL");
-    await once(child, "exit").catch(() => {});
   }
+  await closed;
 }
 
 function isolatedEnv() {
