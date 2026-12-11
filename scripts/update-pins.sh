@@ -25,6 +25,14 @@ log() {
   printf '>> %s\n' "$*" >&2
 }
 
+# Report real phase costs without changing command failure behavior.
+timed_step() {
+  local start=$SECONDS
+  log "Starting $1"
+  "$@"
+  log "$1 completed in $((SECONDS - start))s"
+}
+
 usage() {
   cat >&2 <<'EOF'
 Usage:
@@ -318,11 +326,11 @@ apply_release() {
     perl -0pi -e "s|hash = \"[^\"]+\";|hash = \"${app_hash}\";|" "$app_file"
   fi
 
-  refresh_npm_wrapper_locks "$source_version"
-  refresh_runtime_plugin_locks
-  validate_runtime_plugin_locks
-  refresh_npm_hash "openclaw-gateway" set_gateway_npm_deps_hash "OpenClaw gateway"
-  regenerate_config_options "$selected_sha" "$source_store_path" "$selected_pnpm_major"
+  timed_step refresh_npm_wrapper_locks "$source_version"
+  timed_step refresh_runtime_plugin_locks
+  timed_step validate_runtime_plugin_locks
+  timed_step refresh_npm_hash "openclaw-gateway" set_gateway_npm_deps_hash "OpenClaw gateway"
+  timed_step regenerate_config_options "$selected_sha" "$source_store_path" "$selected_pnpm_major"
 
   apply_success=1
 }

@@ -81,6 +81,7 @@ jobs:
     outputs:
       materialization_digest: ${{ steps.materialization.outputs.materialization_digest }}
       validation_ok: ${{ steps.validation.outputs.validation_ok }}
+      payload_artifact_id: ${{ steps.payload.outputs.artifact-id }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -115,11 +116,8 @@ jobs:
             pin_files+=("$file")
           done < <(scripts/update-pins.sh files)
           git add -- "${pin_files[@]}"
-          digest="$(
-            git diff --cached --binary -- "${pin_files[@]}" \
-              | shasum -a 256 \
-              | awk '{ print $1 }'
-          )"
+          git diff --cached --binary -- "${pin_files[@]}" > "$RUNNER_TEMP/materialized-pins.patch"
+          digest="$(shasum -a 256 "$RUNNER_TEMP/materialized-pins.patch" | awk '{ print $1 }')"
           echo "materialization_digest=${digest}" >> "$GITHUB_OUTPUT"
 
       - name: Verify flake.lock owners
@@ -170,6 +168,16 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
+      - name: Upload validated pin payload
+        id: payload
+        if: success() && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: validated-pins-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/materialized-pins.patch
+          if-no-files-found: error
+          retention-days: 1
+
   validate-macos:
     needs: select
     if: needs.select.outputs.has_update == 'true'
@@ -212,11 +220,8 @@ jobs:
             pin_files+=("$file")
           done < <(scripts/update-pins.sh files)
           git add -- "${pin_files[@]}"
-          digest="$(
-            git diff --cached --binary -- "${pin_files[@]}" \
-              | shasum -a 256 \
-              | awk '{ print $1 }'
-          )"
+          git diff --cached --binary -- "${pin_files[@]}" > "$RUNNER_TEMP/materialized-pins.patch"
+          digest="$(shasum -a 256 "$RUNNER_TEMP/materialized-pins.patch" | awk '{ print $1 }')"
           echo "materialization_digest=${digest}" >> "$GITHUB_OUTPUT"
 
       - name: Validate macOS supported surface
@@ -227,7 +232,7 @@ jobs:
         run: |
           maintainers/scripts/ci-nix-build.sh macos-supported-surface \
             --accept-flake-config \
-            --option max-jobs 2 \
+            --option max-jobs 4 \
             .#checks.aarch64-darwin.package-artifacts \
             .#checks.aarch64-darwin.module-render \
             .#checks.aarch64-darwin.runtime-smoke \
@@ -245,7 +250,7 @@ jobs:
         run: |
           nix build \
             --accept-flake-config \
-            --option max-jobs 2 \
+            --option max-jobs 4 \
             --out-link result-platform-activation \
             .#checks.aarch64-darwin.platform-activation
           OPENCLAW_HM_ACTIVATION_PACKAGE="$PWD/result-platform-activation" scripts/hm-activation-macos.sh
@@ -312,6 +317,7 @@ jobs:
   promote:
     needs:
       - select
+      - validate-linux
       - verify-materialization
     if: >-
       ${{
@@ -330,8 +336,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install Nix
-        uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24 # v31.11.1
+      - name: Download validated pin payload
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: ${{ needs.validate-linux.outputs.payload_artifact_id }}
+          path: ${{ runner.temp }}/validated-pins
+          merge-multiple: true
 
       - name: Promote selected release
         env:
@@ -355,17 +365,25 @@ jobs:
             require_current_base
           fi
 
-          scripts/update-pins.sh apply \
-            "${{ needs.select.outputs.source_tag }}" \
-            "${{ needs.select.outputs.source_sha }}" \
-            "${{ needs.select.outputs.app_tag }}" \
-            "${{ needs.select.outputs.app_url }}"
-
+          # Keep removed paths before applying; the index then contains additions.
           pin_files=()
           while IFS= read -r file; do
             pin_files+=("$file")
           done < <(scripts/update-pins.sh files)
-          git add -- "${pin_files[@]}"
+
+          payload="$RUNNER_TEMP/validated-pins/materialized-pins.patch"
+          payload_digest="$(shasum -a 256 "$payload" | awk '{ print $1 }')"
+          if [[ "$payload_digest" != "$VALIDATED_MATERIALIZATION_DIGEST" ]]; then
+            echo "Validated pin payload has a different release diff digest." >&2
+            exit 1
+          fi
+          if [[ -s "$payload" ]]; then
+            git apply --index "$payload"
+          fi
+
+          while IFS= read -r file; do
+            pin_files+=("$file")
+          done < <(scripts/update-pins.sh files)
 
           if git diff --cached --quiet -- "${pin_files[@]}"; then
             echo "No pin changes detected."
@@ -397,7 +415,7 @@ jobs:
 
           Tests:
           - nix build .#checks.x86_64-linux.package-artifacts .#checks.x86_64-linux.module-render .#checks.x86_64-linux.runtime-smoke .#checks.x86_64-linux.platform-activation .#checks.x86_64-linux.runtime-plugin-packages .#checks.x86_64-linux.runtime-plugin-host .#checks.x86_64-linux.qmd-opt-in --accept-flake-config
-          - nix build --accept-flake-config --option max-jobs 2 .#checks.aarch64-darwin.package-artifacts .#checks.aarch64-darwin.module-render .#checks.aarch64-darwin.runtime-smoke .#checks.aarch64-darwin.platform-activation .#checks.aarch64-darwin.runtime-plugin-packages .#checks.aarch64-darwin.runtime-plugin-host .#checks.aarch64-darwin.qmd-opt-in
+          - nix build --accept-flake-config --option max-jobs 4 .#checks.aarch64-darwin.package-artifacts .#checks.aarch64-darwin.module-render .#checks.aarch64-darwin.runtime-smoke .#checks.aarch64-darwin.platform-activation .#checks.aarch64-darwin.runtime-plugin-packages .#checks.aarch64-darwin.runtime-plugin-host .#checks.aarch64-darwin.qmd-opt-in
           - scripts/hm-activation-macos.sh
           EOF
 

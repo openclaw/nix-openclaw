@@ -54,7 +54,7 @@ function fixture(t, { deletionOnly = false, removePlugin = true } = {}) {
     GIT_AUTHOR_NAME: "Pin test", GIT_AUTHOR_EMAIL: "pin@example.invalid",
     GIT_COMMITTER_NAME: "Pin test", GIT_COMMITTER_EMAIL: "pin@example.invalid",
     GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null",
-    GITHUB_ACTIONS: "true", GITHUB_OUTPUT: join(root, "output"),
+    GITHUB_ACTIONS: "true", GITHUB_OUTPUT: join(root, "output"), RUNNER_TEMP: root,
     GITHUB_REPOSITORY: "openclaw/nix-openclaw",
     PROMOTE_REF: "refs/heads/test-promotion",
   };
@@ -67,11 +67,11 @@ function fixture(t, { deletionOnly = false, removePlugin = true } = {}) {
   write("nix/sources/openclaw-source.nix", "old pin\n");
   write("nix/generated/openclaw-runtime-plugins/qqbot.nix", "retired plugin\n");
   write("README.md", "unrelated\n");
-  // Only materialization is stubbed: these tests exercise real Git staging,
-  // hashing, commit creation, and the branch's no-publication boundary.
+  // The updater only supplies the pin allowlist. Promotion must never regenerate
+  // the validated payload; these fixtures exercise actual Git patch application.
   write("scripts/update-pins.sh", `#!/usr/bin/env bash
 set -euo pipefail
-if [[ "$1" == apply ]]; then exit 0; fi
+if [[ "$1" == apply ]]; then echo unexpected-materialization >&2; exit 91; fi
 printf '%s\\n' nix/sources/openclaw-source.nix
 {
   git ls-files -- nix/generated/openclaw-runtime-plugins
@@ -89,9 +89,23 @@ printf '%s\\n' nix/sources/openclaw-source.nix
     write("nix/generated/openclaw-runtime-plugins/new-plugin.nix", "new plugin\n");
   }
   write("README.md", "unrelated dirty edit\n");
-  const shell = (script, extraEnv = {}) => spawnSync("bash", ["-e", "-c", script.replace(/\$\{\{[^}]+\}\}/g, "fixture")], {
-    cwd: root, env: { ...env, ...extraEnv }, encoding: "utf8",
-  });
+  const shell = (script, extraEnv = {}) => {
+    if (script === promotionScript) {
+      // Simulate artifact transfer to a fresh checkout of the validated base,
+      // keeping unrelated local dirt to exercise promotion's staging boundary.
+      git("add", "--all", "nix");
+      write("validated-pins/materialized-pins.patch", execFileSync("git", ["diff", "--cached", "--binary", "--", "nix"], {
+        cwd: root, env, encoding: "utf8",
+      }));
+      git("restore", "--source", "HEAD", "--staged", "--worktree", "--", "nix");
+      if (extraEnv.PAYLOAD_TEST === "missing") rmSync(join(root, "validated-pins/materialized-pins.patch"));
+      if (extraEnv.PAYLOAD_TEST === "corrupt") write("validated-pins/materialized-pins.patch", "corrupt\n");
+      if (extraEnv.PAYLOAD_TEST === "wrong-base") write("nix/sources/openclaw-source.nix", "changed base\n");
+    }
+    return spawnSync("bash", ["-e", "-c", script.replace(/\$\{\{[^}]+\}\}/g, "fixture")], {
+      cwd: root, env: { ...env, ...extraEnv }, encoding: "utf8",
+    });
+  };
   return { root, git, shell, baseline, env, write };
 }
 function checked(result) {
@@ -138,7 +152,9 @@ test("a different removed-plugin set fails before committing", (t) => {
 
 test("unchanged pins do not create a promotion commit", (t) => {
   const f = fixture(t, { deletionOnly: true, removePlugin: false });
-  assert.match(checked(f.shell(promotionScript)), /No pin changes detected/);
+  assert.match(checked(f.shell(promotionScript, {
+    VALIDATED_MATERIALIZATION_DIGEST: createHash("sha256").update("").digest("hex"),
+  })), /No pin changes detected/);
   assert.equal(f.git("rev-parse", "HEAD"), f.baseline);
 });
 
@@ -228,3 +244,22 @@ esac
     }
   });
 }
+
+for (const mode of ["missing", "corrupt", "wrong-base"]) {
+  test(`artifact promotion rejects ${mode} payload before commit`, (t) => {
+    const validator = fixture(t);
+    const expected = digest(validator, digestScripts[0]);
+    const promoter = fixture(t);
+    const result = promoter.shell(promotionScript, {
+      VALIDATED_MATERIALIZATION_DIGEST: expected, PAYLOAD_TEST: mode,
+    });
+    assert.notEqual(result.status, 0);
+    assert.equal(promoter.git("rev-parse", "HEAD"), promoter.baseline);
+  });
+}
+
+test("payload artifact is only uploaded after validation and downloaded by same-run ID", () => {
+  assert.match(workflow, /name: Upload validated pin payload[\s\S]*?if: success\(\)/);
+  assert.match(workflow, /artifact-ids: \$\{\{ needs\.validate-linux\.outputs\.payload_artifact_id \}\}/);
+  assert.doesNotMatch(promotionScript, /update-pins\.sh apply/);
+});
