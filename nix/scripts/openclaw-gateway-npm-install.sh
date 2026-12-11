@@ -17,6 +17,10 @@ if [ -z "${OPENCLAW_PATCH_NPM_DIST_SCRIPT:-}" ] || [ ! -f "$OPENCLAW_PATCH_NPM_D
   echo "OPENCLAW_PATCH_NPM_DIST_SCRIPT is not set or missing" >&2
   exit 1
 fi
+if [ -z "${OPENCLAW_ALIGN_NPM_OVERRIDE_PINS_SCRIPT:-}" ] || [ ! -f "$OPENCLAW_ALIGN_NPM_OVERRIDE_PINS_SCRIPT" ]; then
+  echo "OPENCLAW_ALIGN_NPM_OVERRIDE_PINS_SCRIPT is not set or missing" >&2
+  exit 1
+fi
 
 package_root="${OPENCLAW_NPM_PACKAGE_ROOT:-node_modules/openclaw}"
 if [ ! -d "$package_root" ]; then
@@ -42,6 +46,10 @@ for dependency_root in "$modules_root" "$root/node_modules"; do
   rm -rf "$dependency_root/npm"
   rm -f "$dependency_root/.bin/npm" "$dependency_root/.bin/npx"
 done
+# OpenClaw's cloud worker bootstrap requires its exact pins to match the
+# installed tree; record the wrapper's security overrides as those pins.
+log_step "align overridden dependency pins"
+"$NODE_BIN" "$OPENCLAW_ALIGN_NPM_OVERRIDE_PINS_SCRIPT" "$PWD/package.json" "$modules_root/openclaw"
 log_step "patch npm dist"
 OPENCLAW_PACKAGE_ROOT="$root" "$NODE_BIN" "$OPENCLAW_PATCH_NPM_DIST_SCRIPT"
 
