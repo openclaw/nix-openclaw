@@ -15,7 +15,7 @@ function fixture(t, jobs = 4) {
 import { once } from "node:events";
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { run } from ${JSON.stringify(new URL("./runtime-plugin-locks/io.mjs", import.meta.url).href)};
 const [{ rows, directory, barrierSize }] = await once(process, "message");
 async function waitFor(name) {
   const watcher = fs.watch(directory);
@@ -27,11 +27,12 @@ if (rows.includes("fail") || rows.includes("exit")) {
   await waitFor("probe-pid");
   process.exit(rows.includes("fail") ? 1 : 0);
 }
-if (rows.includes("block")) {
-  spawnSync(process.execPath, ["-e", \`
+if (rows.includes("block") || rows.includes("orphan")) {
+  run(process.execPath, ["-e", \`
     require("node:fs").writeFileSync(process.argv[1], String(process.pid));
+    if (process.argv[2] === "orphan") process.kill(process.ppid, "SIGKILL");
     setInterval(() => {}, 1000);
-  \`, path.join(directory, "probe-pid")]);
+  \`, path.join(directory, "probe-pid"), rows.includes("orphan") ? "orphan" : "block"]);
 } else {
   fs.writeFileSync(path.join(directory, "active-" + process.pid), "");
   // A barrier proves actual overlap without timing-based concurrency assertions.
@@ -87,4 +88,14 @@ test("job count is explicitly bounded before starting Nix", () => {
   for (const value of ["", "0", "9", "2.5", "-1", "abc"]) {
     assert.throws(() => lockJobs(value), /must be an integer/);
   }
+});
+
+test("a killed worker's surviving probe group is cancelled", { timeout: 5000 }, async (t) => {
+  const options = fixture(t, 1);
+  await assert.rejects(materializeRows(["orphan"], options), /exited SIGKILL/);
+  const pid = Number(fs.readFileSync(path.join(options.workerData.directory, "probe-pid"), "utf8"));
+  let state = "";
+  try { state = execFileSync("ps", ["-p", String(pid), "-o", "stat="], { encoding: "utf8" }).trim(); }
+  catch (error) { if (error.status !== 1) throw error; }
+  assert.ok(state === "" || state.startsWith("Z"), `orphan probe ${pid} still running: ${state}`);
 });

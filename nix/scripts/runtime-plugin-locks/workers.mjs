@@ -30,7 +30,7 @@ export async function materializeRows(rows, {
         detached: true,
         stdio: ["ignore", "inherit", "inherit", "ipc"],
       });
-      const worker = { child, exited: false };
+      const worker = { child, exited: false, failed: false };
       workers.push(worker);
       let result;
       worker.closed = new Promise((done) => child.once("close", done));
@@ -40,6 +40,7 @@ export async function materializeRows(rows, {
       child.once("exit", (code, signal) => {
         worker.exited = true;
         if (code !== 0 || result === undefined) {
+          worker.failed = true;
           reject(new Error(`Plugin lock worker exited ${code ?? signal} without a complete result`));
         } else {
           resolve(result);
@@ -49,7 +50,7 @@ export async function materializeRows(rows, {
     })));
   } finally {
     for (const worker of workers) {
-      if (!worker.exited && worker.child.pid) {
+      if (worker.child.pid && (!worker.exited || worker.failed)) {
         try {
           process.kill(-worker.child.pid, "SIGKILL");
         } catch (error) {
