@@ -59,6 +59,13 @@ let
     then
       throw "Systemd OPENCLAW_CONFIG_PATH must resolve home-relative configPath."
     else if
+      pkgs.stdenv.hostPlatform.isLinux
+      && (
+        (systemdService.Delegate or null) != "yes" || (systemdService.DelegateSubgroup or null) != "gateway"
+      )
+    then
+      throw "Systemd user unit must delegate its cgroup for agent exec isolation."
+    else if
       pkgs.stdenv.hostPlatform.isDarwin
       && ((launchdConfig.WorkingDirectory or "") != "/tmp/openclaw state")
     then
