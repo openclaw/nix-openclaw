@@ -13,15 +13,15 @@
   minHostVersion = ">=2026.6.8";
   expectedIntegrity = "";
   packageName = "@openclaw/arcee-provider";
-  version = "2026.12.8";
-  tarballUrl = "https://registry.npmjs.org/@openclaw/arcee-provider/-/arcee-provider-2026.12.8.tgz";
-  npmIntegrity = "sha512-L4/fn9ZS2PWwPBL/UBjTxScpEHml94IcauaZcPVEn/rBBUeJIQOt4wrtUOiWJ4kI4aOX7gHpqeBtWyv94nB7AA==";
-  npmShasum = "3b4e0abca010b3a924c838cb633a57e14d2832c2";
-  nixHash = "sha256-1lkCpOpYy/h7eSt4Ff9o77pAY33mwbY4+pnnNihrFRo=";
+  version = "2026.12.9";
+  tarballUrl = "https://registry.npmjs.org/@openclaw/arcee-provider/-/arcee-provider-2026.12.9.tgz";
+  npmIntegrity = "sha512-qGdG+RPpqyq+519lKyHF1h9/jCFRHZZSL0/ic2ZzGiOXBPBiWJFz7Ih58ZCq3TCYVTvzTWWnTTqSJo18CObb+Q==";
+  npmShasum = "d8bf1760df656ac9a3634ae49d6b947c583cf905";
+  nixHash = "sha256-bvz6yv8u+7djx1I+ckzIlYZBKzOoShKspvEVDY6m+OU=";
   dependencyMode = "none";
   manifestId = "arcee";
-  openclawCompat = ">=2026.12.8";
-  peerOpenClaw = ">=2026.12.8";
+  openclawCompat = ">=2026.12.9";
+  peerOpenClaw = ">=2026.12.9";
   runtimeExtensions = [
     "./dist/index.js"
   ];

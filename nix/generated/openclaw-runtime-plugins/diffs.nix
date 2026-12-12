@@ -13,15 +13,15 @@
   minHostVersion = ">=2026.4.30";
   expectedIntegrity = "";
   packageName = "@openclaw/diffs";
-  version = "2026.12.8";
-  tarballUrl = "https://registry.npmjs.org/@openclaw/diffs/-/diffs-2026.12.8.tgz";
-  npmIntegrity = "sha512-PxC1AW4yEmu1/Tf/8S1bpE17+aKHFvjja7Czs4UyfM27tos51val4vZdBavReiixyAnb6VR17hRLXhGLug4jJw==";
-  npmShasum = "27a95413320c271d2e5e833c01b4389dd80ca69c";
-  nixHash = "sha256-K+1MmbV0gI2Mw/li9/UKlbw6pnS7Sj0oI812rsQQUCc=";
+  version = "2026.12.9";
+  tarballUrl = "https://registry.npmjs.org/@openclaw/diffs/-/diffs-2026.12.9.tgz";
+  npmIntegrity = "sha512-TzfHYZJSOqpaltD6sHB94ajiot/qUOE4/CvhJDa7xY8CmtGSE1JMqCvK4LKyqEtHFYMMjpzn4a2FCDxpMg8Fkg==";
+  npmShasum = "1c596fbff570f05190a60d0e18e1b27a0433d850";
+  nixHash = "sha256-2mPXgRo7rzd7ZqojITC5mUek6hgWA3QSuSPsi4LzjFI=";
   dependencyMode = "bundled";
   manifestId = "diffs";
-  openclawCompat = ">=2026.12.8";
-  peerOpenClaw = ">=2026.12.8";
+  openclawCompat = ">=2026.12.9";
+  peerOpenClaw = ">=2026.12.9";
   runtimeExtensions = [
     "./dist/index.js"
   ];
@@ -34,9 +34,9 @@
   };
   dependencies = {
     "@pierre/diffs" = "1.6.2";
-    "@shikijs/langs" = "4.5.0";
+    "@shikijs/langs" = "4.6.0";
     playwright-core = "1.64.1";
-    typebox = "1.4.3";
+    typebox = "1.4.5";
     zod = "4.6.7";
   };
   optionalDependencies = { };
@@ -53,6 +53,7 @@
     "node_modules/@pierre/diffs/node_modules/@pierre/theme"
     "node_modules/@pierre/diffs/node_modules/@pierre/theming"
     "node_modules/@pierre/diffs/node_modules/@shikijs/core"
+    "node_modules/@pierre/diffs/node_modules/@shikijs/core/node_modules/hast-util-to-html"
     "node_modules/@pierre/diffs/node_modules/@shikijs/engine-javascript"
     "node_modules/@pierre/diffs/node_modules/@shikijs/engine-oniguruma"
     "node_modules/@pierre/diffs/node_modules/@shikijs/primitive"

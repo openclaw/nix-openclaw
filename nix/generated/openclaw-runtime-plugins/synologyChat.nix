@@ -13,15 +13,15 @@
   minHostVersion = ">=2026.4.10";
   expectedIntegrity = "";
   packageName = "@openclaw/synology-chat";
-  version = "2026.12.8";
-  tarballUrl = "https://registry.npmjs.org/@openclaw/synology-chat/-/synology-chat-2026.12.8.tgz";
-  npmIntegrity = "sha512-xbVlKkZj4Y67IaDPNGdo4DoQH7PpWUCHGJ3rJoOygod9vU81MnE1jvxar66jmxJVsAfgdm8nUgYyarZBuYijKQ==";
-  npmShasum = "e392bb91d3ef4b3ddd2f1d43c935e50b038d91d0";
-  nixHash = "sha256-/arXafXPM9yh9Mu5h8l54RGOyGBJwsIwqj3vo/XlJQM=";
+  version = "2026.12.9";
+  tarballUrl = "https://registry.npmjs.org/@openclaw/synology-chat/-/synology-chat-2026.12.9.tgz";
+  npmIntegrity = "sha512-2UpUAbpe74Nlk0y7z9kIMhlH0viP6umLK9YjINuKBJN3kROjMj3HDlRi1NLgCaIQFbth0egQimWmHLs92mTcLw==";
+  npmShasum = "bbec7b924989a19efa7550dc2d266465e0b6676e";
+  nixHash = "sha256-789q6Ba9kTAScmTZX3LgI4scq1O9PEYTAjF5pmcDW0I=";
   dependencyMode = "bundled";
   manifestId = "synology-chat";
-  openclawCompat = ">=2026.12.8";
-  peerOpenClaw = ">=2026.12.8";
+  openclawCompat = ">=2026.12.9";
+  peerOpenClaw = ">=2026.12.9";
   runtimeExtensions = [
     "./dist/index.js"
   ];
