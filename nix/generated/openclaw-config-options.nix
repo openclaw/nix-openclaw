@@ -1,4 +1,4 @@
-# Generated from upstream OpenClaw schema at rev d62c5728597f6dd708ac856b25befb3f62b1fca1. DO NOT EDIT.
+# Generated from upstream OpenClaw schema at rev 1ffc7c24dd1d7def70742d88cb6137c91f8f2d39. DO NOT EDIT.
 # Generator: nix/scripts/generate-config-options.ts
 { lib }:
 let
@@ -165,8 +165,8 @@ in
           type = t.nullOr (t.bool);
           default = null;
         };
-        identifierPolicy = lib.mkOption {
-          type = t.nullOr (t.oneOf [ (t.enum [ "strict" ]) (t.enum [ "off" ]) ]);
+        idle = lib.mkOption {
+          type = t.nullOr (t.bool);
           default = null;
         };
         keepRecentTokens = lib.mkOption {
@@ -175,10 +175,6 @@ in
         };
         maxActiveTranscriptBytes = lib.mkOption {
           type = t.nullOr (t.oneOf [ (t.int) (t.str) ]);
-          default = null;
-        };
-        maxSummaryChars = lib.mkOption {
-          type = t.nullOr (t.int);
           default = null;
         };
         memoryFlush = lib.mkOption {
@@ -198,58 +194,12 @@ in
         }; });
           default = null;
         };
-        midTurnPrecheck = lib.mkOption {
-          type = t.nullOr (t.submodule { options = {
-          enabled = lib.mkOption {
-            type = t.nullOr (t.bool);
-            default = null;
-          };
-        }; });
-          default = null;
-        };
-        mode = lib.mkOption {
-          type = t.nullOr (t.oneOf [ (t.enum [ "default" ]) (t.enum [ "safeguard" ]) ]);
-          default = null;
-        };
-        model = lib.mkOption {
-          type = t.nullOr (t.str);
-          default = null;
-        };
         notifyUser = lib.mkOption {
           type = t.nullOr (t.bool);
           default = null;
         };
-        postCompactionSections = lib.mkOption {
-          type = t.nullOr (t.listOf (t.str));
-          default = null;
-        };
         postIndexSync = lib.mkOption {
           type = t.nullOr (t.enum [ "off" "async" "await" ]);
-          default = null;
-        };
-        provider = lib.mkOption {
-          type = t.nullOr (t.str);
-          default = null;
-        };
-        qualityGuard = lib.mkOption {
-          type = t.nullOr (t.submodule { options = {
-          enabled = lib.mkOption {
-            type = t.nullOr (t.bool);
-            default = null;
-          };
-          maxRetries = lib.mkOption {
-            type = t.nullOr (t.int);
-            default = null;
-          };
-        }; });
-          default = null;
-        };
-        recentTurnsPreserve = lib.mkOption {
-          type = t.nullOr (t.int);
-          default = null;
-        };
-        thinkingLevel = lib.mkOption {
-          type = t.nullOr (t.oneOf [ (t.enum [ "off" "minimal" "low" "medium" "high" "xhigh" "adaptive" "max" "ultra" ]) (t.enum [ "inherit" ]) ]);
           default = null;
         };
         timeoutSeconds = lib.mkOption {
@@ -266,10 +216,6 @@ in
       contextLimits = lib.mkOption {
         type = t.nullOr (t.submodule { options = {
         memoryGetMaxChars = lib.mkOption {
-          type = t.nullOr (t.int);
-          default = null;
-        };
-        postCompactionMaxChars = lib.mkOption {
           type = t.nullOr (t.int);
           default = null;
         };
@@ -1085,15 +1031,6 @@ in
         type = t.nullOr (t.int);
         default = null;
       };
-      compaction = lib.mkOption {
-        type = t.nullOr (t.submodule { options = {
-        maxSummaryChars = lib.mkOption {
-          type = t.nullOr (t.int);
-          default = null;
-        };
-      }; });
-        default = null;
-      };
       contextInjection = lib.mkOption {
         type = t.nullOr (t.oneOf [ (t.enum [ "always" ]) (t.enum [ "continuation-skip" ]) (t.enum [ "never" ]) ]);
         default = null;
@@ -1101,10 +1038,6 @@ in
       contextLimits = lib.mkOption {
         type = t.nullOr (t.submodule { options = {
         memoryGetMaxChars = lib.mkOption {
-          type = t.nullOr (t.int);
-          default = null;
-        };
-        postCompactionMaxChars = lib.mkOption {
           type = t.nullOr (t.int);
           default = null;
         };
@@ -1223,6 +1156,10 @@ in
           };
           enabled = lib.mkOption {
             type = t.nullOr (t.bool);
+            default = null;
+          };
+          excludePaths = lib.mkOption {
+            type = t.nullOr (t.listOf (t.str));
             default = null;
           };
           experimental = lib.mkOption {
@@ -4242,6 +4179,30 @@ in
       }; });
         default = null;
       };
+      permanent = lib.mkOption {
+        type = t.nullOr (t.attrsOf (t.submodule { options = {
+        description = lib.mkOption {
+          type = t.nullOr (t.str);
+          default = null;
+        };
+        icon = lib.mkOption {
+          type = t.nullOr (t.str);
+          default = null;
+        };
+        path = lib.mkOption {
+          type = t.nullOr (t.str);
+          default = null;
+        };
+        port = lib.mkOption {
+          type = t.int;
+        };
+        title = lib.mkOption {
+          type = t.nullOr (t.str);
+          default = null;
+        };
+      }; }));
+        default = null;
+      };
     }; });
       default = null;
     };
@@ -5059,6 +5020,10 @@ in
       };
       enabled = lib.mkOption {
         type = t.nullOr (t.bool);
+        default = null;
+      };
+      excludePaths = lib.mkOption {
+        type = t.nullOr (t.listOf (t.str));
         default = null;
       };
       experimental = lib.mkOption {
@@ -6010,6 +5975,10 @@ in
       };
       name = lib.mkOption {
         type = t.nullOr (t.str);
+        default = null;
+      };
+      nativeCodexRouting = lib.mkOption {
+        type = t.nullOr (t.bool);
         default = null;
       };
       params = lib.mkOption {
