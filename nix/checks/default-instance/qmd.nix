@@ -138,6 +138,22 @@ let
           "ok"
       )
   ) ([ qmdControlConfig ] ++ retiredQmdConfigs);
+  nixosEnvironment =
+    (nixosQmdEval {
+      stateDir = "/var/lib/custom-openclaw";
+      configPath = "/etc/openclaw/custom.json";
+    }).config.systemd.services.openclaw-gateway.environment;
+  nixosEnvironmentCheck =
+    if
+      nixosEnvironment.OPENCLAW_STATE_DIR != "/var/lib/custom-openclaw"
+      || nixosEnvironment.OPENCLAW_CONFIG_PATH != "/etc/openclaw/custom.json"
+      || nixosEnvironment ? CLAWDBOT_STATE_DIR
+      || nixosEnvironment ? CLAWDBOT_CONFIG_PATH
+    then
+      throw "NixOS gateway environment must preserve configured paths without legacy aliases."
+    else
+      "ok";
+
   nixosQmdExplicitEval = nixosQmdEval {
     configFile = ../../tests/workspace/LORE.md;
     servicePath = [ openclawLib.qmdPackage ];
@@ -167,5 +183,6 @@ in
     qmdMemoryPackage
     nixosQmdChecks
     nixosQmdExplicitCheck
+    nixosEnvironmentCheck
     ;
 }

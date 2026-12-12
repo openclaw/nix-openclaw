@@ -60,6 +60,7 @@ let
       qmd.qmdMemoryCheck
       qmd.nixosQmdChecks
       qmd.nixosQmdExplicitCheck
+      qmd.nixosEnvironmentCheck
     ]
     ++ lib.optionals includeSourceOverrideChecks [
       source.sourceOverrideCheck
