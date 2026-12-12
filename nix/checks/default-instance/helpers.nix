@@ -67,7 +67,8 @@ let
         };
 
         systemd.user.services = lib.mkOption {
-          type = lib.types.attrs;
+          # Discharge per-directive mkDefault values like the real HM module.
+          type = lib.types.attrsOf lib.types.anything;
           default = { };
         };
 

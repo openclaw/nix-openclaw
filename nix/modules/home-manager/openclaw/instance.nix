@@ -293,8 +293,8 @@ let
             Restart = "always";
             RestartSec = "1s";
             # OpenClaw runs agent exec commands in their own cgroups (systemd 254+).
-            Delegate = "yes";
-            DelegateSubgroup = "gateway";
+            Delegate = lib.mkDefault "yes";
+            DelegateSubgroup = lib.mkDefault "gateway";
             # Systemd needs whole quoted items, not shell quote concatenation.
             Environment =
               map builtins.toJSON [

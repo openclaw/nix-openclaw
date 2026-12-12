@@ -94,7 +94,8 @@ let
               default = { };
             };
             systemd = lib.mkOption {
-              type = lib.types.attrs;
+              # Preserve recursive option priorities in the service fixture.
+              type = lib.types.attrsOf lib.types.anything;
               default = { };
             };
             environment = lib.mkOption {

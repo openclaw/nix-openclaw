@@ -221,8 +221,8 @@ in
         RestartSec = cfg.restartSec;
 
         # OpenClaw runs agent exec commands in their own cgroups (systemd 254+).
-        Delegate = true;
-        DelegateSubgroup = "gateway";
+        Delegate = lib.mkDefault true;
+        DelegateSubgroup = lib.mkDefault "gateway";
 
         StandardOutput = "append:${cfg.logPath}";
         StandardError = "append:${cfg.logPath}";
