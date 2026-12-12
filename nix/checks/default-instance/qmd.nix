@@ -94,7 +94,8 @@ let
               default = { };
             };
             systemd = lib.mkOption {
-              type = lib.types.attrs;
+              # Preserve recursive option priorities in the service fixture.
+              type = lib.types.attrsOf lib.types.anything;
               default = { };
             };
             environment = lib.mkOption {
@@ -174,6 +175,17 @@ let
           "ok"
       );
 
+  nixosExecDelegationService =
+    (nixosQmdEval { }).config.systemd.services.openclaw-gateway.serviceConfig;
+  nixosExecDelegationCheck =
+    if
+      (nixosExecDelegationService.Delegate or null) != true
+      || (nixosExecDelegationService.DelegateSubgroup or null) != "gateway"
+    then
+      throw "NixOS gateway unit must delegate its cgroup for agent exec isolation."
+    else
+      "ok";
+
 in
 {
   inherit
@@ -184,5 +196,6 @@ in
     nixosQmdChecks
     nixosQmdExplicitCheck
     nixosEnvironmentCheck
+    nixosExecDelegationCheck
     ;
 }
