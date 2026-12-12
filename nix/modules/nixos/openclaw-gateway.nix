@@ -227,6 +227,8 @@ in
       path = [
         pkgs.bash
         pkgs.coreutils
+        # OpenClaw's Git maintenance and Git shim scripts call awk.
+        pkgs.gawk
       ]
       ++ lib.optional (qmdEnabled && qmdPackage != null) qmdPackage
       ++ cfg.servicePath;
