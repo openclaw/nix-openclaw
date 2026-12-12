@@ -32,14 +32,12 @@ function fixture(t) {
     .find((candidate) => fs.existsSync(candidate));
   if (semver) fs.symlinkSync(semver, path.join(bin, "node-semver"));
   const marker = path.join(root, "nix-invoked");
-  fs.writeFileSync(path.join(bin, "nix"), '#!/bin/sh\nprintf invoked > "$MARKER"\nprintf "%s\\n" "$SOURCE"\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, "nix"), '#!/bin/sh\nprintf "%s\\n" "$*" >> "$MARKER"\nif [ "$1" = hash ]; then printf "%s\\n" "$MOCK_HASH"; else printf "%s\\n" "$SOURCE"; fi\n', { mode: 0o755 });
   const generated = path.join(root, "nix/generated/openclaw-runtime-plugins");
-  return {
-    marker, generated,
-    run: (...args) => spawnSync(process.execPath, [path.join(scripts, "update-openclaw-runtime-plugin-locks.mjs"), ...args], {
-      cwd: root, encoding: "utf8", env: { ...process.env, PATH: bin, MARKER: marker, SOURCE: source },
-    }),
-  };
+  const runWithEnv = (env, ...args) => spawnSync(process.execPath, [path.join(scripts, "update-openclaw-runtime-plugin-locks.mjs"), ...args], {
+    cwd: root, encoding: "utf8", env: { ...process.env, PATH: bin, MARKER: marker, SOURCE: source, ...env },
+  });
+  return { marker, generated, source, runWithEnv, run: (...args) => runWithEnv({}, ...args) };
 }
 
 for (const args of [["--chek"], ["--check", "unexpected"], ["--check", "--check"]]) {
@@ -74,4 +72,20 @@ test("apply creates the generated files and a subsequent check leaves them uncha
   const check = f.run("--check");
   assert.equal(check.status, 0, check.stderr);
   assert.deepEqual(fs.readdirSync(f.generated).map((name) => [name, fs.readFileSync(path.join(f.generated, name), "utf8")]), before);
+});
+
+test("prefetched source is independently hash-verified without realizing a second source", (t) => {
+  const f = fixture(t);
+  const result = f.runWithEnv({ OPENCLAW_RUNTIME_PLUGIN_SOURCE_PATH: f.source, MOCK_HASH: "fixture-hash" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(fs.readFileSync(f.marker, "utf8").trim(), `hash path ${f.source}`);
+});
+
+test("prefetched source hash mismatch fails closed before writing output", (t) => {
+  const f = fixture(t);
+  const result = f.runWithEnv({ OPENCLAW_RUNTIME_PLUGIN_SOURCE_PATH: f.source, MOCK_HASH: "different-hash" });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /source hash does not match the pinned/);
+  assert.equal(fs.existsSync(f.generated), false);
+  assert.equal(fs.readFileSync(f.marker, "utf8").trim(), `hash path ${f.source}`);
 });

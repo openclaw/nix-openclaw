@@ -36,6 +36,14 @@ Branch validation has a separate concurrency group per ref, so hourly main
 promotion cannot replace a queued validation. Main keeps its existing serialized
 promotion group, including any run already in flight.
 
+Linux and macOS independently materialize the selected pins and must produce
+identical binary diff digests. After all Linux gates pass, its exact diff is
+uploaded as a same-run artifact; promotion downloads that immutable artifact ID,
+verifies it against the cross-platform digest, and applies it to the validated
+source base with `git apply --index`. Promotion does not resolve upstream inputs
+or regenerate a third payload. Missing, corrupt, or inapplicable payloads fail
+closed; no cross-run cache or alternate regeneration path is used.
+
 If the desired state is not true, keep working until it is true or until the exact blocker is proven.
 
 Diagnose across:
@@ -63,6 +71,20 @@ If upstream has not published public macOS app assets, call that out directly, k
 compares regenerated artifacts without creating or changing the generated directory.
 Use no argument to write updates. Unknown or repeated flags fail before Nix
 runs; `--help` prints usage without fetching artifacts.
+
+During pin updates, the generator reuses the updater's prefetched source only
+after independently hashing its NAR and matching the pinned source hash. A
+mismatch aborts before reading the catalog; standalone generation still realizes
+the pinned source through Nix.
+
+Catalog rows use four independent materializer processes by default. Each owns
+its temporary packages and runs the same integrity, compatibility, dependency
+evidence, and Nix installation probes. The parent sorts results and writes locks,
+sidecars, and the report only after every process succeeds. A fatal failure
+cancels sibling process groups, including synchronous Nix/prefetch commands.
+Set `OPENCLAW_RUNTIME_PLUGIN_LOCK_JOBS=1` for serial diagnosis or byte comparison;
+values from `1` through `8` are accepted. `update-pins.sh` logs each major
+materialization phase's elapsed seconds.
 
 Plugin compatibility checks use the pinned `node-semver` tool from `nix develop`
 (also supplied by `scripts/update-pins.sh` and CI). Peer ranges use npm syntax,

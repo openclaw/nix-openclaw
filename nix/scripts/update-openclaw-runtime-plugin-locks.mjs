@@ -2,11 +2,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createNpmPackageLockMaterializer } from "./openclaw-runtime-plugin-package-locks.mjs";
 import { resolveRuntimePluginVersion } from "./openclaw-runtime-plugin-version.mjs";
 import { catalogFiles, readCatalogRows, skip } from "./runtime-plugin-locks/catalog.mjs";
 import { createNixTools } from "./runtime-plugin-locks/nix.mjs";
-import { createLockBuilder } from "./runtime-plugin-locks/builder.mjs";
+import { materializeRows, lockJobs } from "./runtime-plugin-locks/workers.mjs";
 import { createGeneratedOutput } from "./runtime-plugin-locks/output.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -25,7 +24,8 @@ if (args.length > 1 || (args.length === 1 && args[0] !== "--check")) {
   process.exit(2);
 }
 const checkMode = args[0] === "--check";
-const { resolveOpenClawSourcePath, prepareLockedPackage, computeNpmDepsHash, probeLockMaterialization } =
+const jobs = lockJobs(process.env.OPENCLAW_RUNTIME_PLUGIN_LOCK_JOBS);
+const { resolveOpenClawSourcePath } =
   createNixTools({ repoRoot, sourceInfoPath, prepareNpmScriptPath });
 
 function readSourceField(field) {
@@ -42,16 +42,9 @@ const runtimePluginVersion = readSourceField("runtimePluginVersion");
 const releaseTag = readSourceField("releaseTag");
 const pinnedRev = readSourceField("rev");
 const pinnedHash = readSourceField("hash");
-const packageLocks = createNpmPackageLockMaterializer({
-  releaseTag, releaseVersion, releaseRev: pinnedRev,
-  prepare: prepareLockedPackage, computeNpmDepsHash,
-});
-const { processRow } = createLockBuilder({
-  releaseVersion, packageLocks, prepareLockedPackage, computeNpmDepsHash, probeLockMaterialization,
-});
-const { desiredGeneratedFiles, existingGeneratedFiles, checkGeneratedFiles } =
-  createGeneratedOutput({ repoRoot, outputDir, packageLocks });
-const openclawSourcePath = resolveOpenClawSourcePath();
+const openclawSourcePath = resolveOpenClawSourcePath(
+  process.env.OPENCLAW_RUNTIME_PLUGIN_SOURCE_PATH, pinnedHash,
+);
 const taggedPackageVersion = JSON.parse(
   fs.readFileSync(path.join(openclawSourcePath, "package.json"), "utf8"),
 ).version;
@@ -66,6 +59,7 @@ if (runtimePluginVersion !== expectedRuntimePluginVersion) {
   );
 }
 const rows = readCatalogRows(openclawSourcePath);
+const uniqueRows = [];
 const locks = [];
 const supported = [];
 const skipped = [];
@@ -79,16 +73,38 @@ for (const row of rows) {
   }
   seenCatalogKeys.add(dedupeKey);
 
-  const result = await processRow(row, releaseVersion, runtimePluginVersion);
-  if (result.lock) {
-    locks.push(result.lock);
-    supported.push(result.supported);
-  } else if (result.skipped) {
-    skipped.push(result.skipped);
-  } else {
-    throw new Error(`No lock or skip result for ${row.id ?? row.catalogEntryName}`);
+  uniqueRows.push(row);
+}
+
+console.error(`Materializing ${uniqueRows.length} runtime plugin rows with ${jobs} workers`);
+const batches = await materializeRows(uniqueRows, {
+  jobs,
+  workerData: {
+    repoRoot, sourceInfoPath, prepareNpmScriptPath,
+    releaseVersion, runtimePluginVersion, releaseTag, pinnedRev,
+  },
+});
+const packageLocks = { generatedFiles: new Map() };
+for (const { results, generatedFiles } of batches) {
+  for (const result of results) {
+    if (result.lock) {
+      locks.push(result.lock);
+      supported.push(result.supported);
+    } else if (result.skipped) {
+      skipped.push(result.skipped);
+    } else {
+      throw new Error("Worker returned no lock or skip result");
+    }
+  }
+  for (const [file, content] of generatedFiles) {
+    if (packageLocks.generatedFiles.has(file)) {
+      throw new Error(`Duplicate generated sidecar ${file}`);
+    }
+    packageLocks.generatedFiles.set(file, content);
   }
 }
+const { desiredGeneratedFiles, existingGeneratedFiles, checkGeneratedFiles } =
+  createGeneratedOutput({ repoRoot, outputDir, packageLocks });
 
 locks.sort((a, b) => a.id.localeCompare(b.id));
 supported.sort((a, b) => a.id.localeCompare(b.id));
