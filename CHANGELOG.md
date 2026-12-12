@@ -6,6 +6,7 @@ Older repository history is available in git.
 
 ## Unreleased
 
+- Stop exporting the retired Python interpreter setting from the batteries wrapper, eliminating `FS_SAFE_PYTHON_DEPRECATED` on current OpenClaw releases. Thanks @Patrick-Kappen (#200).
 - Support OpenClaw 2026.12.8's compact runtime graph with audited implementation-chunk fingerprints, preserving existing layout support, sealed workers, and Nix ownership and OAuth issuer guards.
 - Support OpenClaw 2026.12.6's compact runtime graph with explicitly audited chunk fingerprints, retaining 2026.12.2 and 2026.12.3 support. Apply the OAuth issuer guard to the token helper in its new store-chunk location and exercise the patched issuer checks for every published layout.
 - Support OpenClaw 2026.12.3's compact runtime graph with explicitly audited chunk fingerprints, retaining 2026.12.2 support, sealed workers, Nix ownership checks, and OAuth issuer and refresh-lease guards.

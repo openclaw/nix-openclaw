@@ -27,8 +27,8 @@ if ! "$qmd_bin" --version >/dev/null; then
   exit 1
 fi
 
-if ! grep -q "OPENCLAW_PINNED_WRITE_PYTHON" "$openclaw_bin"; then
-  echo "openclaw wrapper does not pin a Nix Python for safe writes" >&2
+if grep -q "OPENCLAW_PINNED_WRITE_PYTHON" "$openclaw_bin"; then
+  echo "openclaw wrapper exports the retired Python interpreter setting" >&2
   exit 1
 fi
 
