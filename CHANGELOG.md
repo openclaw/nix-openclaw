@@ -6,6 +6,7 @@ Older repository history is available in git.
 
 ## Unreleased
 
+- Add `gawk` to the NixOS gateway service's PATH. OpenClaw's worktree pack consolidation and Git shim scripts call `awk`, so pack maintenance failed with exit 127 and stayed suspended.
 - Stop setting `CLAWDBOT_CONFIG_PATH` and `CLAWDBOT_STATE_DIR` on the NixOS gateway service. OpenClaw only reads `OPENCLAW_*` names, so the old names did nothing except trigger the `OPENCLAW_LEGACY_ENV_VARS` warning at startup. Thanks @angristan (#215).
 - Delegate the NixOS and Home Manager gateway cgroups so OpenClaw can isolate agent exec commands on systemd 254 and newer. Thanks @angristan (#197, #207).
 - Restore cloud-worker bootstrap by aligning the gateway manifest with installed security overrides, omitting the removed npm CLI, and preserving the hashed chrome-devtools-mcp entry point. Update MCP SDK to 1.32.2, undici to 8.14.1, and Zod to 4.6.7. Thanks @angristan (#198, #208).
