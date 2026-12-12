@@ -22,6 +22,9 @@ for (const layout of ["hoisted", "nested"]) {
     for (const binary of ["npm", "npx"]) {
       assert.equal(fs.lstatSync(path.join(outputModules, ".bin", binary), { throwIfNoEntry: false }), undefined);
     }
+    // OpenClaw's manifest must not ask the cloud worker bootstrap for it either.
+    const manifest = JSON.parse(fs.readFileSync(path.join(f.root, "package.json"), "utf8"));
+    assert.equal(manifest.dependencies.npm, undefined);
   });
 }
 
@@ -295,3 +298,19 @@ assert.strictEqual(require(root + "/index.${extension}"), require(root + "/dist/
 `, output);
   assert.equal(loaded.status, 0, loaded.stderr);
 });
+
+for (const layout of ["hoisted", "nested"]) {
+  test(`${layout}: chrome-devtools-mcp CLI keeps its upstream shebang`, (t) => {
+    const f = fixture(t, layout);
+    const modules = layout === "hoisted" ? f.modules : path.join(f.packageRoot, "node_modules");
+    const body = "import { version } from 'node:process';\n";
+    put(modules, "chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js", `#!/nix/store/abc-nodejs-24/bin/node\n${body}`);
+    put(modules, "chrome-devtools-mcp/build/src/bin/chrome-devtools.js", `#!/nix/store/abc-nodejs-24/bin/node\n${body}`);
+    install(f);
+    const outputModules = layout === "hoisted" ? path.join(f.out, "lib/node_modules") : path.join(f.root, "node_modules");
+    const bin = path.join(outputModules, "chrome-devtools-mcp/build/src/bin");
+    assert.equal(fs.readFileSync(path.join(bin, "chrome-devtools-mcp.js"), "utf8"), `#!/usr/bin/env node\n${body}`);
+    // Only the file OpenClaw hashes changes.
+    assert.equal(fs.readFileSync(path.join(bin, "chrome-devtools.js"), "utf8"), `#!/nix/store/abc-nodejs-24/bin/node\n${body}`);
+  });
+}

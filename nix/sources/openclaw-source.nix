@@ -11,5 +11,5 @@
   runtimePluginVersion = "2026.12.8";
   rev = "d62c5728597f6dd708ac856b25befb3f62b1fca1";
   hash = "sha256-E9ePvbqJWs24CBVbCTBP58YdMe7nerRF8bPWc6VjEic=";
-  gatewayNpmDepsHash = "sha256-FJ/vtKYh+EXNndC5eBNCGr9tMZ2F2YMekif6yX+r5Xk=";
+  gatewayNpmDepsHash = "sha256-5buBRSvoyiJNsk5BNO+T1B1OUnEkDzq1AusX7MTUPk4=";
 }
