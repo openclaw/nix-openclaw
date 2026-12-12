@@ -94,7 +94,8 @@ let
               default = { };
             };
             systemd = lib.mkOption {
-              type = lib.types.attrs;
+              # Preserve recursive option priorities in the service fixture.
+              type = lib.types.attrsOf lib.types.anything;
               default = { };
             };
             environment = lib.mkOption {
@@ -138,6 +139,22 @@ let
           "ok"
       )
   ) ([ qmdControlConfig ] ++ retiredQmdConfigs);
+  nixosEnvironment =
+    (nixosQmdEval {
+      stateDir = "/var/lib/custom-openclaw";
+      configPath = "/etc/openclaw/custom.json";
+    }).config.systemd.services.openclaw-gateway.environment;
+  nixosEnvironmentCheck =
+    if
+      nixosEnvironment.OPENCLAW_STATE_DIR != "/var/lib/custom-openclaw"
+      || nixosEnvironment.OPENCLAW_CONFIG_PATH != "/etc/openclaw/custom.json"
+      || nixosEnvironment ? CLAWDBOT_STATE_DIR
+      || nixosEnvironment ? CLAWDBOT_CONFIG_PATH
+    then
+      throw "NixOS gateway environment must preserve configured paths without legacy aliases."
+    else
+      "ok";
+
   nixosQmdExplicitEval = nixosQmdEval {
     configFile = ../../tests/workspace/LORE.md;
     servicePath = [ openclawLib.qmdPackage ];
@@ -158,6 +175,17 @@ let
           "ok"
       );
 
+  nixosExecDelegationService =
+    (nixosQmdEval { }).config.systemd.services.openclaw-gateway.serviceConfig;
+  nixosExecDelegationCheck =
+    if
+      (nixosExecDelegationService.Delegate or null) != true
+      || (nixosExecDelegationService.DelegateSubgroup or null) != "gateway"
+    then
+      throw "NixOS gateway unit must delegate its cgroup for agent exec isolation."
+    else
+      "ok";
+
 in
 {
   inherit
@@ -167,5 +195,7 @@ in
     qmdMemoryPackage
     nixosQmdChecks
     nixosQmdExplicitCheck
+    nixosEnvironmentCheck
+    nixosExecDelegationCheck
     ;
 }

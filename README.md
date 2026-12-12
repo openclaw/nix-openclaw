@@ -414,6 +414,8 @@ reason to diverge.
 
 ### Linux (headless + systemd user service)
 
+The managed gateway delegates its cgroup for agent exec isolation. This requires systemd 254 or newer and cgroup v2 with the `cpu`, `io`, and `memory` controllers. For Home Manager services, the host must also delegate these controllers to the user manager (`user@.service`); enabling delegation on the gateway alone cannot supply a controller that the host withholds. Inspect the host with `systemctl show "user@$(id -u).service" -p Delegate -p DelegateControllers` and check the configured gateway `logPath` file for `Agent exec IO isolation active`. If a controller is missing, configure delegation on the host first. Older systemd versions retain OpenClaw's shared sampled protection.
+
 1. Install Nix with flakes enabled.
 2. Create a local config:
    ```bash
@@ -1008,7 +1010,7 @@ Plugins are keyed by their declared `name`. If two plugins declare the same name
 
 ### MCP OAuth credentials after upgrading
 
-The stable npm gateway packages the patched MCP client selected by its upstream release (MCP SDK 1.32.0 on the current pin), including the fix for
+The stable npm gateway packages the patched MCP client selected by its upstream release (MCP SDK 1.32.2 on the current pin), including the fix for
 [CVE-2026-111769](https://github.com/advisories/GHSA-6prh-2h8m-c8cw), which prevents
 cross-origin redirects from forwarding custom headers and OAuth request bodies.
 Configure the final URL for HTTP MCP servers and authorization servers that

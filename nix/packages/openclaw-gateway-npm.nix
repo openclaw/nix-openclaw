@@ -57,6 +57,7 @@ buildNpmPackage {
     OPENCLAW_BUNDLED_ACPX = "${bundledAcpx}";
     OPENCLAW_NPM_PACKAGE_ROOT = "node_modules/openclaw";
     OPENCLAW_PATCH_NPM_DIST_SCRIPT = "${../scripts}/patch-openclaw-npm-dist.mjs";
+    OPENCLAW_ALIGN_PACKAGE_MANIFEST_SCRIPT = "${../scripts}/align-openclaw-package-manifest.mjs";
     STDENV_SETUP = "${stdenv}/setup";
   };
 

@@ -201,10 +201,6 @@ in
       environment = {
         OPENCLAW_CONFIG_PATH = cfg.configPath;
         OPENCLAW_STATE_DIR = cfg.stateDir;
-
-        # Backward-compatible env names.
-        CLAWDBOT_CONFIG_PATH = cfg.configPath;
-        CLAWDBOT_STATE_DIR = cfg.stateDir;
       }
       // cfg.environment;
 
@@ -219,6 +215,10 @@ in
 
         Restart = cfg.restart;
         RestartSec = cfg.restartSec;
+
+        # OpenClaw runs agent exec commands in their own cgroups (systemd 254+).
+        Delegate = lib.mkDefault true;
+        DelegateSubgroup = lib.mkDefault "gateway";
 
         StandardOutput = "append:${cfg.logPath}";
         StandardError = "append:${cfg.logPath}";
