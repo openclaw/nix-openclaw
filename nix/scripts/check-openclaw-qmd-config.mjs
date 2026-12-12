@@ -10,6 +10,7 @@ assert.ok(["true", "false"].includes(capability), "QMD capability must come from
 
 function run(args, status) {
   const result = spawnSync(openclaw, ["config", ...args, "--json"], { encoding: "utf8" });
+  assert.doesNotMatch(result.stderr, /FS_SAFE_PYTHON_DEPRECATED/);
   assert.equal(result.status, status, `${args.join(" ")}: ${result.stderr}\n${result.stdout}`);
   return JSON.parse(result.stdout);
 }
