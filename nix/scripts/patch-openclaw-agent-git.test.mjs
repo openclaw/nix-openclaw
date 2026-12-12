@@ -7,13 +7,18 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { patchAgentGitInstaller } from "./patch-openclaw-agent-git.mjs";
 
-const fixture = fs.readFileSync(new URL("./patch-openclaw-agent-git.fixture.mjs", import.meta.url), "utf8");
-const tools = ["realpath", "od", "mkdir", "mktemp", "rm", "sed", "tail", "cat", "chmod", "mv"];
+const legacy = fs.readFileSync(new URL("./patch-openclaw-agent-git.fixture.mjs", import.meta.url), "utf8");
+const published = JSON.parse(fs.readFileSync(new URL("./fixtures/compact-npm/2026.12.9.json", import.meta.url), "utf8"))["agent-git-shim-install-B_AirxOM.mjs"];
+const current = legacy.split("\n")[1] + "\n" + published.replace(/^import[^\n]*\n/, "");
+const tools = ["realpath", "od", "mkdir", "mktemp", "rm", "sed", "tail", "cat", "chmod", "mv", "date", "timeout"];
 
-test("Git installer validates utilities and rejects command drift", () => {
+for (const [version, fixture] of [["legacy", legacy], ["2026.12.9", current]]) {
+
+test(`${version}: Git installer validates utilities and rejects command drift`, () => {
   assert.throws(() => patchAgentGitInstaller(fixture, {}), /absolute trusted/);
   const env = { OPENCLAW_COREUTILS_BIN: "/trusted/bin", OPENCLAW_GNUSED_BIN: "/trusted/sed/bin" };
   assert.throws(() => patchAgentGitInstaller(fixture.replace("command -p od", "od"), env), /od contract/);
+  if (version === "2026.12.9") assert.throws(() => patchAgentGitInstaller(fixture.replace("command -p date", "date"), env), /date contract/);
   assert.throws(() => patchAgentGitInstaller(fixture + "\ncommand -p extra", env), /unsupported utility/);
   assert.throws(() => patchAgentGitInstaller(fixture, { ...env, OPENCLAW_COREUTILS_BIN: "/bad;command" }), /absolute trusted/);
   const patched = patchAgentGitInstaller(fixture, env);
@@ -21,7 +26,7 @@ test("Git installer validates utilities and rejects command drift", () => {
   assert.ok(patched.includes("t?RESOLVE_AGENT_GIT:NIX_RESOLVE_AGENT_GIT"));
 });
 
-test("Git installer ignores hostile PATH tools and skips script Git candidates", async () => {
+test(`${version}: Git installer ignores hostile PATH tools and skips script Git candidates`, async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "openclaw-git-installer-"));
   try {
     const trusted = path.join(root, "trusted");
@@ -52,13 +57,26 @@ test("Git installer ignores hostile PATH tools and skips script Git candidates",
     const wrapper = fs.readFileSync(path.join(bin, "git"), "utf8");
     assert.ok(wrapper.includes(`git="${nativeGit}"`));
     assert.ok(wrapper.includes('exec "$git" "$@"'));
+    if (version === "2026.12.9") {
+      assert.ok(wrapper.includes(`${trusted}/date`));
+      assert.ok(wrapper.includes(`${trusted}/timeout`));
+      assert.ok(!wrapper.includes("command -p date"));
+    }
     assert.ok(fs.existsSync(path.join(bin, "container/git")));
     const copied = path.join(root, "copied");
     const containerCommand = install(copied, path.join(bin, "git"));
     assert.ok(containerCommand.includes("command -p mkdir"));
-    assert.ok(containerCommand.includes("command -p realpath"));
+    assert.ok(containerCommand.includes("command -p od"));
     assert.ok(!containerCommand.includes(trusted));
+    run(containerCommand);
+    const containerWrapper = fs.readFileSync(path.join(copied, "git"), "utf8");
+    assert.ok(!containerWrapper.includes(trusted));
+    if (version === "2026.12.9") {
+      assert.ok(containerWrapper.includes('nix_git_date="date";nix_git_timeout="timeout";git='));
+      assert.ok(containerWrapper.includes('command -p "$nix_git_date"'));
+    }
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+}

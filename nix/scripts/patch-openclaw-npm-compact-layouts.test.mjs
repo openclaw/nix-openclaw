@@ -60,7 +60,7 @@ for (const [version, fixture] of Object.entries(fixtures)) {
 }
 
 test("compact layouts reject mixed release targets and ambiguous ownership", () => {
-  for (const [oldVersion, currentVersion] of [["2026.12.2", "2026.12.3"], ["2026.12.3", "2026.12.6"], ["2026.12.6", "2026.12.8"]]) {
+  for (const [oldVersion, currentVersion] of [["2026.12.2", "2026.12.3"], ["2026.12.3", "2026.12.6"], ["2026.12.6", "2026.12.8"], ["2026.12.8", "2026.12.9"]]) {
     const old = compactLayouts[oldVersion];
     const current = compactLayouts[currentVersion];
     for (const key of ["ownership", "install", "oauth", "reload"]) {
@@ -98,6 +98,7 @@ async function assertIssuerBoundOAuth(patched, layout) {
     mcpOAuthAuthorizationRequiredError: () => new Error("requires OAuth authorization"),
     AbortController, racePromiseWithAbortSignal: (promise) => promise,
     TOKEN_EXPIRY_SKEW_MS: 30000,
+    randomUUID: () => "synthetic-state",
   });
   const helpers = ["usableUntil", "isStoredMcpOAuthAccessTokenUsable"].filter((name) => helperSource.includes("function " + name + "("));
   vm.runInContext([
@@ -105,11 +106,14 @@ async function assertIssuerBoundOAuth(patched, layout) {
     ...["canReuseStoredTokens", "createMcpOAuthClientProvider", "resolveMcpOAuthAccessToken"].map((name) => functionDeclaration(oauthSource, name)),
   ].join("\n"), context);
   const client = await context.createMcpOAuthClientProvider({ identity: { storeKey: "synthetic" }, lease: { assertOwned: async () => {} } });
+  const login = await context.createMcpOAuthClientProvider({ identity: { storeKey: "synthetic" }, lease: { assertOwned: async () => {} }, login: { assertCurrent() {} }, allowAuthorizationRedirect: true });
   for (const issuer of [undefined, null, "", 123, "https://auth.example.test"]) {
     const valid = typeof issuer === "string" && issuer.length > 0;
     store = { clientInformation: { issuer }, tokens: { issuer, access_token: "synthetic" }, tokenExpiresAt: Date.now() + 600000 };
     assert.equal(Boolean(await client.clientInformation()), valid);
     assert.equal(Boolean(await client.tokens()), valid);
+    if (valid) await assert.rejects(login.state(), /Existing authentication/);
+    else assert.equal(await login.state(), "synthetic-state");
     for (const authorizationChallenge of [false, true]) {
       const resolved = context.resolveMcpOAuthAccessToken({ identity: { storeKey: "synthetic" }, authorizationChallenge });
       if (valid) assert.equal(await resolved, "synthetic");

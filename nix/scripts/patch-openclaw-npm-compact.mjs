@@ -16,6 +16,19 @@ export const compactContracts = {
 };
 
 export const compactLayouts = {
+  "2026.12.9": {
+    policy: ["hardlink-policy-BmnQ0jqK.mjs", "0d09715f49ec1b5e9ba614581ffc63cb2aa8f3cc589b0fcce2711274b1fb7d60"],
+    paths: ["paths-DByYcLX1.mjs", "1ca7224efcf47146f5956b2424bf9d7f47e73e92a2495bcc7bdb60c997fc60c7"],
+    cache: ["plugin-cache-files-DIU3Z8DG.mjs", "4e9537fd6257a5880ddd067538e114ebad1a8a343170f38f4e2a771d56463aba"],
+    ownership: ["discovery-Dge2bk0x.mjs", "dfbff6ac1e6972b877864c38b18ffa68f9afa604c047af388ecff466a09f0d56"],
+    install: ["missing-configured-plugin-install-DcSiZiGd.mjs", "38de92f5a575dac3eedebbbf61408a3d7cb9a19b0841fafb54ef836c04e1423e"],
+    oauth: ["mcp-oauth-D5_nGqKs.mjs", "ce1acf053442b727af93ae1dc7c6f4aabf4c0f7e3a81fcfacf0c86cb0606beb8"],
+    oauthStore: ["mcp-oauth-store-ChCqbXQQ.mjs", "d4534e42b6861ba81c58428a92156c39b6812031d471dbf778f841281d210a8f"],
+    assets: ["control-ui-assets-CuDHR5WS.mjs", "e1d38c6ddef7ab25987207015047bb779c98f18555c7dbcdc51af2447e9a7d2e"],
+    pluginAssets: ["control-ui-assets-DL_rNIwa.mjs", "d1aaf57b32b52ad1d1adce63945f805c186dd0d004c01affc663653a0826112e"],
+    reload: ["control-ui-plugin-assets-DgEecDic.mjs", "01b82105607f0bcbd2405f43fd3b84a2ecddbbd34b875c12826a3c3a6d0a13f4"],
+    gitShim: ["agent-git-shim-install-B_AirxOM.mjs", "c7b1f6f556aedddfaf497ed36be7fc1bce1b16ea23a95d20e6d8e173d01777b8"],
+  },
   "2026.12.2": compactContracts,
   "2026.12.3": {
     ...compactContracts,
@@ -92,10 +105,12 @@ export function transformCompactNpmSources(sources, env = process.env) {
     'e.origin!==`bundled`&&e.uid!==null&&shouldRejectHardlinkedPluginFiles(e)&&typeof i.uid===`number`',
     "ownership");
   let install = sources.install;
-  for (const loop of [
-    "for(const e of a.collectInstallCandidates(s,f))",
+  const repairLoops = [
     "for(const t of o.collectInstallCandidates(O,A))",
-  ]) {
+    "for(const t of o.collectInstallCandidates(k,j))",
+  ].filter((loop) => install.includes(loop));
+  if (repairLoops.length !== 1) throw new Error("OpenClaw compact repair loop contract is unsupported");
+  for (const loop of ["for(const e of a.collectInstallCandidates(s,f))", ...repairLoops]) {
     install = replaceOnce(install, loop, `if((e.env??process.env).OPENCLAW_NIX_MODE!=="1")${loop}`, "candidate loop");
   }
   const helper = sources.oauthStore === undefined ? "oauth" : "oauthStore";
@@ -103,6 +118,7 @@ export function transformCompactNpmSources(sources, env = process.env) {
   for (const [key, before, after, label] of [
     ["oauth", "return r},async saveClientInformation", 'return typeof r?.issuer==="string"&&r.issuer.length>0?r:void 0},async saveClientInformation', "OAuth client getter"],
     ["oauth", "return canReuseStoredTokens(t)?t.tokens:void 0", 'return typeof t.tokens?.issuer==="string"&&t.tokens.issuer.length>0&&canReuseStoredTokens(t)?t.tokens:void 0', "OAuth token getter"],
+    ["oauth", "if(t.tokens?.access_token&&", 'if(t.tokens?.access_token&&typeof t.tokens.issuer==="string"&&t.tokens.issuer.length>0&&', "OAuth login token guard"],
     [helper, "if(!n?.access_token||t.rejectedAccessToken===n.access_token)", 'if(!n?.access_token||typeof n.issuer!=="string"||!n.issuer||t.rejectedAccessToken===n.access_token)', "OAuth read-only helper"],
     ["oauth", "const c=!o?.access_token||s;", 'const c=!o?.access_token||typeof o.issuer!=="string"||!o.issuer||s;', "OAuth authorization challenge"],
     ["oauth", "if(!o?.access_token){", 'if(!o?.access_token||typeof o.issuer!=="string"||!o.issuer){', "OAuth leased token resolver"],
