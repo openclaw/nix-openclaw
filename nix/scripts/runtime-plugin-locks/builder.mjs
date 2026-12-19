@@ -18,6 +18,17 @@ export function createLockBuilder({
 }) {
   verifyCompatibilityTool();
 
+  function materializePackageLock(row, artifact, packageRoot, partialBundle = false) {
+    return packageLocks.materialize({
+      artifact, packageRoot, partialBundle, attrName: attrNameForId(row.id),
+      probe: (hash, lockFile) => probeLockMaterialization(row, artifact, hash, "package-lock", lockFile),
+      onFailure: (reason, error) => ({
+        skipped: skip(row, reason,
+          reason === "package-lock-evidence-incomplete" ? error.message : briefError(error)),
+      }),
+    });
+  }
+
   function dependencyModeForArtifact(
     row,
     artifact,
@@ -26,6 +37,7 @@ export function createLockBuilder({
     optionalDependencies,
     bundledPackageRoots,
     shrinkwrap,
+    packageJson,
   ) {
     const hasRuntimeDependencies =
       Object.keys(dependencies).length > 0 || Object.keys(optionalDependencies).length > 0;
@@ -48,6 +60,15 @@ export function createLockBuilder({
       const missingBundledRoots = declaredDependencyRoots(dependencies, optionalDependencies)
         .filter((dependencyRoot) => !bundledRootSet.has(dependencyRoot));
       if (missingBundledRoots.length > 0) {
+        // A replayable tree does not grant Codex harness ownership to load paths.
+        // Keep it skipped pending upstream admission and native platform proof.
+        if (!shrinkwrap && row.id !== "codex" && artifact.packageName !== "@openclaw/codex"
+          && row.source === "official" && artifact.selectedSource === "npm"
+          && row.catalogEntryName === artifact.packageName
+          && packageJson.openclaw?.release?.bundleRuntimeDependencies === false) {
+          const result = materializePackageLock(row, artifact, packageRoot, true);
+          if (result) return result;
+        }
         return {
           skipped: skip(
             row,
@@ -60,14 +81,7 @@ export function createLockBuilder({
     }
 
     if (!shrinkwrap) {
-      const result = packageLocks.materialize({
-        artifact, packageRoot, attrName: attrNameForId(row.id),
-        probe: (hash, lockFile) => probeLockMaterialization(row, artifact, hash, "package-lock", lockFile),
-        onFailure: (reason, error) => ({
-          skipped: skip(row, reason,
-            reason === "package-lock-evidence-incomplete" ? error.message : briefError(error)),
-        }),
-      });
+      const result = materializePackageLock(row, artifact, packageRoot);
       if (result) return result;
       return {
         skipped: skip(
@@ -195,6 +209,7 @@ export function createLockBuilder({
         optionalDependencies,
         bundledPackageRoots,
         shrinkwrap,
+        packageJson,
       );
       if (dependencyResult.skipped) {
         return { skipped: dependencyResult.skipped };
@@ -231,7 +246,7 @@ export function createLockBuilder({
         dependencies,
         optionalDependencies,
         bundleDependencies: dependencyResult.dependencyMode === "bundled" ? artifact.bundleDependencies : [],
-        bundledPackageRoots,
+        bundledPackageRoots: dependencyResult.dependencyMode === "bundled" ? bundledPackageRoots : [],
         clawhubPackageName: artifact.clawhubPackageName,
         clawhubVersion: artifact.clawhubVersion,
         clawhubArtifactKind: artifact.clawhubArtifactKind,
@@ -301,5 +316,5 @@ export function createLockBuilder({
     return resolved.artifact ? buildArtifactLock(row, resolved.artifact) : resolved;
   }
 
-  return { processRow };
+  return { processRow, buildArtifactLock };
 }

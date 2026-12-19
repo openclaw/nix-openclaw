@@ -186,10 +186,12 @@ export function createNpmPackageLockMaterializer({
   const generatedFiles = new Map();
   return {
     generatedFiles,
-    materialize({ artifact, packageRoot, attrName, probe, onFailure }) {
+    materialize({ artifact, packageRoot, attrName, probe, onFailure, partialBundle = false }) {
       if (evidence === undefined) {
         evidence = loadEvidence({ releaseTag, releaseVersion, releaseRev });
       }
+      // Local overrides are never sufficient to replace an artifact's bundled tree.
+      if (partialBundle && evidence?.source !== "release") return null;
       let selected;
       try {
         selected = selectNpmPackageLock(evidence, artifact.packageName, artifact.version);

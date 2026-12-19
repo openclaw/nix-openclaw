@@ -275,3 +275,11 @@ for (const stage of ["prepare", "npm-deps-hash", "materialization"]) {
     assert.equal(materializer.generatedFiles.size, 0);
   });
 }
+
+test("partial bundles cannot use local evidence overrides", () => {
+  const materializer = createNpmPackageLockMaterializer({
+    loadEvidence: () => ({ ...evidenceReport(), source: "override" }),
+  });
+  assert.equal(materializer.materialize({ artifact: { packageName, version }, partialBundle: true }), null);
+  assert.equal(materializer.generatedFiles.size, 0);
+});

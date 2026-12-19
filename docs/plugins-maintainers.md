@@ -52,6 +52,14 @@ lock. The generated record includes `npmDepsHash`, `npmPackageLockFile`,
 source, source SHA, generation time). Only build copies are normalized.
 Entries must declare an empty `omittedWorkspaceDependencies` array; partial locks are skipped as `package-lock-evidence-incomplete`, with the omitted dependency names in `report.json`.
 
+For a partially bundled official npm catalog artifact, both the package and
+release evidence must explicitly opt out of full bundling. Only a published
+lock covering the manifest and all runtime and optional edges can replace the
+bundled tree. The build discards that tree and both bundle declarations before
+`npm ci`; it preserves npm platform aliases and never merges dependency trees.
+Local evidence overrides do not qualify. Codex remains skipped pending upstream
+harness admission for immutable packages and native platform verification.
+
 Verification has two tiers. Pin-time validation in `scripts/update-pins.sh`
 sets `OPENCLAW_RUNTIME_PLUGIN_VERIFY_EVIDENCE_ASSET=1`: for every package-lock
 record labeled `release`, the checker prefetches the pinned release evidence
