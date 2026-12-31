@@ -3,8 +3,6 @@
   owner = "openclaw";
   repo = "openclaw";
   pnpmMajor = "12";
-  applyPublicSurfaceHardlinksPatch = false;
-  applySkipPluginAutoEnableNixModePatch = false;
   releaseTag = "v2026.12.20";
   releaseVersion = "2026.12.20";
   runtimePluginVersion = "2026.12.20";

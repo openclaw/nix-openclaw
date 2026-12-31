@@ -58,8 +58,15 @@ for (const stdio of ["inherit", "ignore"]) {
   });
 }
 
-for (const plugins of [{}, { loaded: ["another-plugin"] }]) {
-  test(`gateway smoke waits for the configured plugin after early health: ${JSON.stringify(plugins)}`, (t) => {
+for (const { plugins, rewriteConfig } of [
+  { plugins: {} },
+  { plugins: { loaded: ["another-plugin"] } },
+  { plugins: { loaded: ["test-plugin"] }, rewriteConfig: true },
+]) {
+  const name = rewriteConfig
+    ? "gateway smoke rejects a healthy gateway that rewrites Nix-managed config"
+    : `gateway smoke waits for the configured plugin after early health: ${JSON.stringify(plugins)}`;
+  test(name, (t) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "gateway-readiness-"));
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
     fs.mkdirSync(path.join(root, "bin"));
@@ -73,6 +80,7 @@ else {
   const marker = path.join(process.env.OPENCLAW_STATE_DIR, "probes");
   const count = fs.existsSync(marker) ? Number(fs.readFileSync(marker, "utf8")) : 0;
   fs.writeFileSync(marker, String(count + 1));
+  if (${Boolean(rewriteConfig)}) fs.writeFileSync(process.env.OPENCLAW_CONFIG_PATH, "{}");
   console.log(JSON.stringify({ ok: true, plugins: count === 0 ? ${JSON.stringify(plugins)} : { loaded: ["test-plugin"] } }));
 }
 `, { mode: 0o755 });
@@ -82,6 +90,12 @@ else {
       encoding: "utf8",
       timeout: 10000,
     });
+    if (rewriteConfig) {
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, /Nix-managed config changed/);
+      assert.doesNotMatch(result.stdout, /openclaw gateway smoke: ok/);
+      return;
+    }
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /openclaw gateway smoke: ok/);
   });

@@ -104,54 +104,6 @@ pnpm_shell_package() {
   esac
 }
 
-source_public_surface_hardlinks_patch() {
-  local source_path="$1"
-  local loader="$source_path/src/plugins/public-surface-loader.ts"
-
-  if [[ -f "$loader" ]] && grep -q 'rejectHardlinks: true' "$loader"; then
-    printf '%s\n' "../patches/allow-package-public-surface-hardlinks-open-root.patch"
-    return 0
-  fi
-  printf '%s\n' ""
-}
-
-set_source_public_surface_hardlinks_patch() {
-  local patch_path="$1"
-  perl -0pi -e 's|  applyPublicSurfaceHardlinksPatch = [^;]+;\n||g; s|  publicSurfaceHardlinksPatch = [^;]+;\n||g' "$source_file"
-
-  if [[ -n "$patch_path" ]]; then
-    perl -0pi -e "s|pnpmMajor = \"([^\"]+)\";|pnpmMajor = \"\$1\";\n  applyPublicSurfaceHardlinksPatch = true;\n  publicSurfaceHardlinksPatch = ${patch_path};|" "$source_file"
-  else
-    perl -0pi -e "s|pnpmMajor = \"([^\"]+)\";|pnpmMajor = \"\$1\";\n  applyPublicSurfaceHardlinksPatch = false;|" "$source_file"
-  fi
-}
-
-source_needs_skip_plugin_auto_enable_nix_mode_patch() {
-  local source_path="$1"
-  local startup_config="$source_path/src/gateway/server-startup-config.ts"
-
-  if [[ ! -f "$startup_config" ]] || grep -q 'replaceConfigFile' "$startup_config"; then
-    printf '%s\n' "true"
-  else
-    printf '%s\n' "false"
-  fi
-}
-
-set_source_skip_plugin_auto_enable_nix_mode_patch() {
-  local enabled="$1"
-  if [[ "$enabled" == "false" ]]; then
-    if grep -q 'applySkipPluginAutoEnableNixModePatch = ' "$source_file"; then
-      perl -0pi -e 's|applySkipPluginAutoEnableNixModePatch = [^;]+;|applySkipPluginAutoEnableNixModePatch = false;|' "$source_file"
-    elif grep -q 'publicSurfaceHardlinksPatch = ' "$source_file"; then
-      perl -0pi -e 's|publicSurfaceHardlinksPatch = ([^;]+);|publicSurfaceHardlinksPatch = $1;\n  applySkipPluginAutoEnableNixModePatch = false;|' "$source_file"
-    else
-      perl -0pi -e 's|pnpmMajor = "([^"]+)";|pnpmMajor = "$1";\n  applySkipPluginAutoEnableNixModePatch = false;|' "$source_file"
-    fi
-  else
-    perl -0pi -e 's|  applySkipPluginAutoEnableNixModePatch = [^;]+;\n||g' "$source_file"
-  fi
-}
-
 regenerate_config_options() {
   local selected_sha="$1"
   local source_store_path="$2"

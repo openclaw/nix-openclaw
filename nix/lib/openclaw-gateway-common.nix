@@ -43,9 +43,6 @@ let
     "releaseTag"
     "releaseVersion"
     "runtimePluginVersion"
-    "applyPublicSurfaceHardlinksPatch"
-    "applySkipPluginAutoEnableNixModePatch"
-    "publicSurfaceHardlinksPatch"
     "fsSafeSource"
   ];
 
@@ -65,8 +62,6 @@ let
       fetchFromGitHub sourceFetch;
 
   fsSafeSource = if sourceInfo ? fsSafeSource then fetchFromGitHub sourceInfo.fsSafeSource else null;
-  publicSurfaceHardlinksPatch =
-    sourceInfo.publicSurfaceHardlinksPatch or ../patches/allow-package-public-surface-hardlinks.patch;
 
   nodeAddonApi = import ../packages/node-addon-api.nix { inherit stdenv fetchurl; };
   pnpmMajor = toString (sourceInfo.pnpmMajor or "10");
@@ -138,16 +133,6 @@ let
     OPENCLAW_BUILD_LOG_SH = "${../scripts/build-log.sh}";
     NODE_GYP_WRAPPER_SH = "${../scripts/node-gyp-wrapper.sh}";
     GATEWAY_PREBUILD_SH = "${../scripts/gateway-prebuild.sh}";
-    PATCH_PUBLIC_SURFACE_HARDLINKS =
-      if sourceInfo.applyPublicSurfaceHardlinksPatch or true then
-        "${publicSurfaceHardlinksPatch}"
-      else
-        "";
-    PATCH_SKIP_PLUGIN_AUTO_ENABLE_NIX_MODE =
-      if sourceInfo.applySkipPluginAutoEnableNixModePatch or true then
-        "${../patches/skip-plugin-auto-enable-persist-in-nix-mode.patch}"
-      else
-        "";
     OPENCLAW_RUNTIME_LAYOUT_SH = "${../scripts/openclaw-stage-runtime.sh}";
     PNPM_BUILD_ENV_SH = "${../scripts/pnpm-build-env.sh}";
     RESTORE_PNPM_STORE_SCRIPT = "${../scripts/restore-pnpm-store.mjs}";
