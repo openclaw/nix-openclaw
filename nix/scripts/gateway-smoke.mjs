@@ -118,28 +118,27 @@ try {
   }
 
   const port = await freePort();
+  let managedConfig;
   if (runtimePluginSmokeRoot) {
-    fs.writeFileSync(
-      env.OPENCLAW_CONFIG_PATH,
-      JSON.stringify(
-        {
-          gateway: {
-            mode: "local",
-            port,
+    managedConfig = JSON.stringify(
+      {
+        gateway: {
+          mode: "local",
+          port,
+        },
+        plugins: {
+          load: {
+            paths: [runtimePluginSmokeRoot],
           },
-          plugins: {
-            load: {
-              paths: [runtimePluginSmokeRoot],
-            },
-            entries: {
-              [runtimePluginSmokeId]: { enabled: true },
-            },
+          entries: {
+            [runtimePluginSmokeId]: { enabled: true },
           },
         },
-        null,
-        2,
-      ),
+      },
+      null,
+      2,
     );
+    fs.writeFileSync(env.OPENCLAW_CONFIG_PATH, managedConfig);
   }
 
   gateway = spawn(
@@ -224,6 +223,9 @@ try {
             lastError = `gateway health did not report Nix-managed ${runtimePluginSmokeId} loaded: ${JSON.stringify(parsed.plugins ?? {})}`;
             await sleep(500);
             continue;
+          }
+          if (fs.readFileSync(env.OPENCLAW_CONFIG_PATH, "utf8") !== managedConfig) {
+            throw new Error("Nix-managed config changed during gateway startup");
           }
         }
         console.log(`openclaw gateway smoke: ok (${version.stdout.trim()})`);

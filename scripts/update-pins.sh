@@ -251,7 +251,7 @@ apply_release() {
   local selected_sha="$2"
   local app_tag="$3"
   local app_url="$4"
-  local source_version source_url source_prefetch source_hash source_store_path selected_pnpm_major runtime_plugin_version public_surface_hardlinks_patch apply_skip_plugin_auto_enable_patch app_version app_hash
+  local source_version source_url source_prefetch source_hash source_store_path selected_pnpm_major runtime_plugin_version app_version app_hash
 
   source_version="${source_tag#v}"
   source_url="https://github.com/openclaw/openclaw/archive/${selected_sha}.tar.gz"
@@ -265,8 +265,6 @@ apply_release() {
   fi
   selected_pnpm_major=$(source_pnpm_major "$source_store_path")
   runtime_plugin_version=$(source_runtime_plugin_version "$source_store_path" "$source_version")
-  public_surface_hardlinks_patch=$(source_public_surface_hardlinks_patch "$source_store_path")
-  apply_skip_plugin_auto_enable_patch=$(source_needs_skip_plugin_auto_enable_nix_mode_patch "$source_store_path")
 
   if [[ -n "$app_tag" || -n "$app_url" ]]; then
     if [[ -z "$app_tag" || -z "$app_url" ]]; then
@@ -316,8 +314,6 @@ apply_release() {
   else
     perl -0pi -e "s|releaseVersion = \"[^\"]+\";|releaseVersion = \"${source_version}\";\n  pnpmMajor = \"${selected_pnpm_major}\";|" "$source_file"
   fi
-  set_source_public_surface_hardlinks_patch "$public_surface_hardlinks_patch"
-  set_source_skip_plugin_auto_enable_nix_mode_patch "$apply_skip_plugin_auto_enable_patch"
   perl -0pi -e "s|hash = \"[^\"]+\";|hash = \"${source_hash}\";|" "$source_file"
   set_gateway_npm_deps_hash "$npm_fake_hash"
 
