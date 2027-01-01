@@ -12,7 +12,9 @@ for (const variable of ["PNPM_10_PACKAGE", "PNPM_11_PACKAGE", "PNPM_12_PACKAGE"]
     const project = path.join(root, "project"), output = path.join(root, "output"), deployed = path.join(output, "lib/openclaw"), home = path.join(root, "home");
     fs.mkdirSync(path.join(project, "packages/workspace-tool"), { recursive: true });
     fs.mkdirSync(home);
-    fs.writeFileSync(path.join(project, "package.json"), JSON.stringify({ name: "gateway", version: "1.0.0", private: true, files: ["launcher.cjs", "runtime.cjs"], bin: { openclaw: "launcher.cjs" }, dependencies: { "workspace-tool": "workspace:*" } }));
+    const manifest = { name: "gateway", version: "1.0.0", private: true, files: ["launcher.cjs", "runtime.cjs"], bin: { openclaw: "launcher.cjs" }, dependencies: { "workspace-tool": "workspace:*" } };
+    const manifestPath = path.join(project, "package.json");
+    fs.writeFileSync(manifestPath, JSON.stringify({ ...manifest, packageManager: "pnpm@12.99.99" }));
     fs.writeFileSync(path.join(project, "launcher.cjs"), 'console.log(require("./runtime.cjs"));\n');
     fs.writeFileSync(path.join(project, "runtime.cjs"), 'module.exports = require("workspace-tool");\n');
     fs.writeFileSync(path.join(project, "development-only.txt"), "excluded");
@@ -21,6 +23,11 @@ for (const variable of ["PNPM_10_PACKAGE", "PNPM_11_PACKAGE", "PNPM_12_PACKAGE"]
     fs.writeFileSync(path.join(project, "pnpm-workspace.yaml"), "packages:\n  - packages/*\n");
     const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: `${home}/config`, XDG_CACHE_HOME: `${home}/cache`, XDG_DATA_HOME: `${home}/data`,
       PNPM_CONFIG_STORE_DIR: path.join(root, "store"), PNPM_CONFIG_OFFLINE: "true", NPM_CONFIG_STORE_DIR: path.join(root, "store"), NPM_CONFIG_OFFLINE: "true", NODE_PATH: "", NODE_BIN: process.execPath, out: output };
+    const prepared = spawnSync("sh", [process.env.REMOVE_PACKAGE_MANAGER_FIELD_SH, "package.json"], {
+      cwd: project, env, encoding: "utf8",
+    });
+    assert.equal(prepared.status, 0, prepared.stdout + prepared.stderr);
+    assert.deepEqual(JSON.parse(fs.readFileSync(manifestPath, "utf8")), manifest);
     const pnpm = path.join(process.env[variable], "bin/pnpm");
     const installed = spawnSync(pnpm, ["install", "--offline", "--ignore-scripts"], { cwd: project, env, encoding: "utf8" });
     assert.equal(installed.status, 0, installed.stdout + installed.stderr);

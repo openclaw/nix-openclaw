@@ -28,6 +28,7 @@ stdenvNoCC.mkDerivation {
     PNPM_BUILD_ENV_SH = "${../scripts/pnpm-build-env.sh}";
     OPENCLAW_RUNTIME_LAYOUT_SH = "${../scripts/openclaw-stage-runtime.sh}";
     GATEWAY_INSTALL_SH = "${../scripts/gateway-install.sh}";
+    REMOVE_PACKAGE_MANAGER_FIELD_SH = "${../scripts/remove-package-manager-field.sh}";
     OPENCLAW_BUILD_LOG_SH = "${../scripts/build-log.sh}";
     STDENV_SETUP = "${stdenvNoCC}/setup";
     SOURCE_BUILD_TESTS_DIR = "${../tests/source-build}";

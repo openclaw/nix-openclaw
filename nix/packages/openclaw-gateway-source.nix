@@ -68,8 +68,6 @@ let
         extraBuildInputs = [ vips ];
         extraEnv = {
           NODE_BIN = "${nodejs_24}/bin/node";
-          PATCH_CLIPBOARD_SH = "${../scripts/patch-clipboard.sh}";
-          PATCH_CLIPBOARD_WRAPPER = "${../scripts/clipboard-wrapper.cjs}";
         };
       };
 
@@ -93,7 +91,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   passthru = common.passthru;
 
-  postPatch = "${../scripts/gateway-postpatch.sh}";
+  postPatch = "${../scripts/remove-package-manager-field.sh} package.json";
   buildPhase = "${../scripts/gateway-build.sh}";
   installPhase = "${../scripts/gateway-install.sh}";
   dontFixup = true;

@@ -36,10 +36,6 @@ log_step "deploy production package" pnpm --config.inject-workspace-packages=tru
 
 log_step "stage Nix runtime layout" "$OPENCLAW_RUNTIME_LAYOUT_SH" "$out/lib/openclaw" "$PWD/extensions"
 
-if [ -n "${PATCH_CLIPBOARD_SH:-}" ]; then
-  "$PATCH_CLIPBOARD_SH" "$out/lib/openclaw" "$PATCH_CLIPBOARD_WRAPPER"
-fi
-
 if [ -n "${OPENCLAW_BUILD_ROOT_SH:-}" ]; then
   openclaw_cleanup_output_pnpm_store
 fi
